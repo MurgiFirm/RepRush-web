@@ -49,7 +49,7 @@ export function Bubble({ children, side = 'left' }: { children: ReactNode; side?
   return (
     <div className="flex min-w-0 flex-1 items-center">
       {side === 'left' && tail('M12 0V20L0 12z')}
-      <div className="min-w-0 flex-1 rounded-card bg-bubble px-4 py-3 text-base font-bold leading-snug text-bubble-text">
+      <div className="min-w-0 flex-1 rounded-card bg-bubble px-4 py-3 text-base font-bold leading-snug text-bubble-text [overflow-wrap:anywhere]">
         {children}
       </div>
       {side === 'right' && tail('M0 0V20L12 12z')}

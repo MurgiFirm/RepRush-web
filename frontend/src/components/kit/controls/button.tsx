@@ -85,7 +85,7 @@ export function Button({ children, kind = 'rush', size = 'big', icon, grow, disa
       disabled={disabled}
       feeling={kind === 'rush' ? 'commit' : 'tick'}
       className={cn(
-        'k-press relative flex shrink-0 select-none items-center justify-center gap-2.5 text-center font-black leading-tight',
+        'k-press relative flex shrink-0 max-w-full select-none items-center justify-center gap-2.5 text-center [overflow-wrap:anywhere] font-black leading-tight',
         // Heights are minimums: the padding is for a label that wraps.
         size === 'big'
           ? 'min-h-14 rounded-btn px-5 py-2 text-[1.0625rem]'

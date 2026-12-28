@@ -4,6 +4,8 @@ const withPWA = require('next-pwa')({
   register: true,
   skipWaiting: true,
   disable: process.env.NODE_ENV === 'development',
+  // This file is not served, and one 404 in the precache list stops the whole worker installing.
+  buildExcludes: [/app-build-manifest\.json$/],
   // Any navigation we haven't cached falls back to a page that says what is
   // safe rather than the browser's error screen. `/home` was the previous
   // fallback and was wrong in one specific way: it renders a *stale* dashboard

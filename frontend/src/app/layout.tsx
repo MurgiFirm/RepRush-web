@@ -8,6 +8,7 @@ import { AuthProvider } from '@/lib/auth-context';
 import { ThemeProvider, themeBootScript } from '@/lib/theme-context';
 import { Toaster } from '@/components/ui/toaster';
 import OutboxSync from '@/components/layout/outbox-sync';
+import RegisterWorker from '@/components/layout/register-worker';
 import { ClerkGate } from '@/components/auth/clerk-gate';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ClerkGate>
               <KitBoot>
                 <OutboxSync />
+                <RegisterWorker />
                 {children}
                 <Toaster />
               </KitBoot>

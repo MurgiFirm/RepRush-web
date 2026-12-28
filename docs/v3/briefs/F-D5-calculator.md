@@ -9,7 +9,7 @@
 ## Read first
 
 - `F-D0-answers.md`: "Every Strength screen", `ranksApi.check`.
-- `docs/brand-anime/round-3/build/screens-b.js` 46–47, `screens-c.js` 100 and 104. Picture: `preview/ranks.png`.
+- `docs/brand-anime/round-3/build/screens-b.js` 45–46, `screens-c.js` 101 and 105. Picture: `preview/ranks.png`.
 - `frontend/src/app/(tabs)/ranks/calculator.tsx` 27–150: the featured lifts, the history's shape and storage name, the age sum. Keep all three.
 - `backend/src/ranks/ranks.controller.ts` 54–92: `record` stores a real workout with one set. That is why it must run once.
 - `docs/v3/briefs/F-B1-lift-sheets.md`, `lib/workout/lifts.ts` and `lift-picker.tsx`: how to choose a lift.

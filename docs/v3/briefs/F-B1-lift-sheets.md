@@ -41,7 +41,7 @@ export const EQUIPMENT_LABEL: Record<Equipment, string>
 `matches(lift, list, { equipment, limits }): { lift; score }[]`, best first, 20 at most, 50 or more only.
 
 - Score 0 to 100: same first muscle 55, else 0 and it is left out. Shared helper muscles 25 × shared / all. Same `mechanic` 12. Rep ranges overlap 8.
-- Leave out: the lift itself, equipment the person doesn't have (`user.equipment`, empty means all), categories `stretching` and `cardio` unless the lift is one, and what `limits` rules out, by the same rule as the server.
+- Leave out: the lift itself, equipment the person doesn't have (`user.equipment`, a JSON text; empty means all), categories `stretching` and `cardio` unless the lift is one, and what `limits` rules out, by the same rule as the server.
 - Equal scores: lifts with a rank first, then by name.
 
 ### `components/workout/lifts/lift-picker.tsx`

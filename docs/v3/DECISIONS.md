@@ -29,3 +29,16 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 23 | `postWorkouts` replaces `autoShare` | One question, "who sees my workouts", instead of two switches that can disagree |
 | 24 | Private people are found only by their full username | A partial match would give away that they exist |
 | 25 | A Spark refund is paid once per theme, on the next read (server, parked) | No one-off script to run, and it cannot pay twice |
+| 26 | Old pages sit in `OldFrame` inside the new shell until they are rewritten | One top bar everywhere while screens are converted one by one |
+| 27 | Finish during a rest really finishes the workout | A button must do what it says |
+| 28 | Every routine row opens its details | One tap, one meaning |
+| 29 | No Time or Distance lifts yet | The server cannot store them, and sample data is never allowed for a set |
+| 30 | Changed plans and notes stay on one phone for now | Needs the parked server |
+| 31 | One lift picker, Train's (F-B1); Strength uses it | Two would drift apart |
+| 32 | Missing sex or bodyweight is asked for in a sheet on Ranks | That is where it is needed |
+| 33 | Win and level moments come at least 5 minutes apart; "stay" in a league shows nothing | Celebrations that never stop mean nothing |
+| 34 | People you may know show a body map, not a photo | Less exposure of strangers |
+| 35 | Leaderboards drop relative, Wilks and progress | They exposed bodyweights |
+| 36 | A blocked profile and a missing one look identical | Otherwise the block shows |
+| 37 | Editing a past workout sends the new set before deleting the old one | A failure in between leaves an extra set, never a lost one |
+| 38 | Level rewards are claimed from a list; 18 old achievements become five medal families | From the design |

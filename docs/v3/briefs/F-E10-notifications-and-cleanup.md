@@ -1,6 +1,6 @@
 # F-E10: notifications, reactions, a sent routine, and clearing out
 
-**Needs:** F-E1 to F-E9 merged for part 2; part 1 needs only F-E0 and A1 to A4.
+**Needs:** F-E1 to F-E9 merged for part 2; part 1 needs F-E0, F-E5 (`/profile/reactions`) and A1 to A4, and can go beside F-E6 to F-E9. Two commits, or two pieces.
 
 **Goal.** One list of what happened while you were lifting, where every line leads somewhere. Then the old screens of squad E go.
 
@@ -28,7 +28,7 @@
 
 ### `gotroutine`, `/friends/routine/[id]`, parent `/notifications`
 
-`Avatar` 64 and a `Bubble` with their note, or "Try this one." without. "Nia's leg day" in `t-d1`, "5 lifts, about 65 min" (left out when unknown); the lifts; "You get your own copy. Nia's stays as it is." `foot`: "Add to my routines" → `/profile/routines`, toast "Leg day is in your routines."; "No thanks" `line` → `/friends`, no toast, they aren't told. Already added: "You've got this one.", "Open my routines". `null`: "This routine isn't here any more." Share the layout with F-E4's `sharedroutine` in `components/social/routine-preview.tsx`.
+`Avatar` 64 and a `Bubble` with their note, or "Try this one." without. "Nia's leg day" in `t-d1`, "5 lifts, about 65 min" (left out when unknown); the lifts; "You get your own copy. Nia's stays as it is." `foot`: "Add to my routines" → `/profile/routines`, toast "Leg day is in your routines."; "No thanks" `line` → `/friends`, no toast, they aren't told. Already added: "You've got this one.", "Open my routines". `null`: "This routine isn't here any more." The list of lifts is the one F-E4 shows for `sharedroutine`: whoever comes second moves it to `components/social/routine-preview.tsx`.
 
 While it is sample data, "Add" can't really add it. So with sample data only, the toast says "Sample: nothing was added." Mark that line with `SAMPLE:` too.
 

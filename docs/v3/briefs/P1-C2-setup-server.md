@@ -1,5 +1,7 @@
 # P1-C2: Setup saved on the server
 
+> **Parked** (decision 17, frontend first). All of it.
+
 **Goal.** Each setup answer is checked and stored as it is given, so a person can stop and go on from another phone. Only accounts made by sign-up or a first-time invite owe setup; every other account is left alone.
 
 **Order.** After C1. Can be built at the same time as C3, which touches only the web app. Needs `setup-progress.entity.ts` in place.

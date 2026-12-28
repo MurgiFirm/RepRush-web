@@ -9,7 +9,7 @@
 ## Read first
 
 - `F-D0-answers.md`: "Every Strength screen", and `HomeSummary`, `Starter`.
-- `docs/brand-anime/round-3/build/screens-b.js` 16–29 and `screens-c.js` 80–81, 88: layout and words. Pictures: `preview/home.png`.
+- `docs/brand-anime/round-3/build/screens-b.js` 16–29 and `screens-c.js` 82, 90–91: layout and words. Pictures: `preview/home.png`.
 - `frontend/src/app/(tabs)/home/page.tsx`: the page you replace. Only its data and links matter.
 - `frontend/src/lib/active-session.ts`, whole: the running workout on this phone. `materializeSets` in `frontend/src/lib/offline/workout.ts`.
 

@@ -10,7 +10,7 @@
 |---|---|
 | everything in `frontend/src/components/kit/shell/` | any other folder in `kit/`, `kit.css`, `types.ts`, `boot.tsx`, `kit/index.ts` |
 | `frontend/src/components/kit/demo/shell.tsx` | the other demo files, `app/kitchen-sink/` |
-| `frontend/src/lib/sample/index.ts` | `app/(tabs)/layout.tsx`: the old shell stays until Phase 2 |
+| `frontend/src/lib/use-unread.ts` (new) | `app/(tabs)/layout.tsx`: the old shell stays until F-A1. `lib/sample/index.ts` is on v3 already: import it |
 | `tools/checks/kit-shell.mjs` | |
 
 `kit/index.ts` already exports your folder, `KitBoot` already renders `<Overlays/>`, and `/kitchen-sink` already shows `DemoShell`. A1 left first versions of `nav.ts`, `toast.ts` and `overlays.tsx`: finish them, keep the names. Import `Button` and `IconButton` from `../controls`, `Avatar` and `Progress` from `../game`, the rest from `../base`; the first versions there are enough, and the finished ones have the same props. For styling Tailwind can't do: `shell/shell.css`, imported in `shell/index.ts`, classes starting with `ks-`.
@@ -40,10 +40,19 @@ A6 replaces the bodies with `lib/account.ts`. Touch storage nowhere else.
 - With the keyboard open (`visualViewport.height` more than 150 px under the window's), `foot` sits on top of the keyboard and the tab bar hides. The focused field scrolls into view above `foot`.
 - `<h1>` hidden with the title, unless `top` holds a `BackBar`, which makes the visible title the `<h1>`. `BackBar` says so through a small context. Sets `document.title` to "<title> · RepRush".
 - `Screen` draws `<OfflineLine/>` under `top`: "Offline. Everything you log is saved on this phone." With something waiting: "Offline. 3 changes will send later." Online and still sending: "Sending 3 changes…". `needsLogin`: "Log in again to send 3 changes." as a link to `/login?again=1&next=<here>`. Nothing at all in the normal case.
-- `StepBar`: back arrow and `Progress`. `BackBar`: arrow, title in `t-d3`, one line with "…", `end` or an empty 44 px so the title stays centred.
+- `StepBar`: back arrow and `Progress`. `BackBar`: arrow, title in `t-d3`, one line with "…", `end` or an empty 44 px so the title stays centred. **Without `parent` there is no arrow**, only the empty 44 px: the Profile tab uses it like that.
 - `TopBar`: `top` in the design. Avatar with level and bar → `/profile`; flame → `/profile/calendar`; Spark → `/profile/store`; the bell → `/notifications` when no `action` is given. One module-level store fetches `gameApi.me()` once, shares it with every `TopBar`, and fetches again on `STATS_CHANGED` and when the page comes back to the front after 60 s. While loading: bones the same size. Never a "0" that is not known.
-- The bell's number: `notificationsApi` does not exist yet. Show no badge; the Phase 2 inbox adds it.
-- `AppFrame`: the tab bar on exactly `/workout /home /ranks /friends /profile`, side tabs from 900 px on every page. `dock` sits above the tab bar. A `ResizeObserver` writes the height of both to `--k-dock` on `<html>`. Current tab tapped: scroll to top; at the top already: go to the tab's first page. Each tab remembers its last address and scroll place for as long as the app is open. Only the kit page uses `AppFrame` in this piece.
+- The bell's number is `useUnread(): number` from `lib/use-unread.ts`. You make that file with a body that returns 0 and the comment `// SAMPLE: GET /notifications/unread`; squad E fills it in F-E10. 0 shows no badge, above 9 is "9+", the name says "Notifications, 3 new".
+- `AppFrame`: the tab bar on exactly `/workout /home /ranks /friends /profile`, side tabs from 900 px on every page ("Wide screens" below). `dock` sits above the tab bar. A `ResizeObserver` writes the height of both to `--k-dock` on `<html>`. Current tab tapped: scroll to top; at the top already: go to the tab's first page. Each tab remembers its last address and scroll place for as long as the app is open. Only the kit page uses `AppFrame` in this piece.
+- `Screen` renders its content as `<main id="main">`, one per page.
+
+### Wide screens (not in the design; this is the ruling)
+
+- Under 600 px: a phone. From 600 to 899: the same, column 480 in the middle, and the tab bar's five buttons sit within those 480 px while its background runs full width.
+- From 900 px: a rail on the left, `position: fixed`, 232 px, `bg-surface` with a `line` border on its right, `p-4`. From the top: `Wordmark` 28 px high; the five tabs as rows of 48 px, `rounded-btn`, icon 24 and `t-body font-bold`, the current one `bg-raise` with the icon in `rush`; at the very bottom a row "Settings" with `gear` → `/settings`. No tab bar at the bottom. `--k-rail` on `<html>` is 232 px, else 0, and the page area gets it as left padding, so column, `foot` and dock stay centred in what is left.
+- Sheets become panels in the middle. The column never gets wider and never splits: one design, one set of habits.
+- A turned phone (under 480 px high, under 900 wide): the tab bar shows icons only, 44 px, and Rep in empty states is 110 px.
+- Mouse: rows and buttons get a `raise` hover, only inside `@media (hover: hover)`. Focus is always visible with the keyboard.
 
 ### Going back: `nav.ts`
 
@@ -74,7 +83,7 @@ A list of the in-app places visited, kept in `sessionStorage`, one number per en
 
 `useOnline()`: `online`, `pending` from `pendingCount()` and `subscribe`, `needsLogin` from `loginGone()`. `useReducedMotion()`: is `calm` on `<html>`, kept live with a `MutationObserver`.
 
-`lib/sample/index.ts`: `sample<T>(value: T, ms = 300): Promise<{ data: T }>`, a deep copy each time. With `localStorage['reprush.sample'] = 'fail'` it rejects, and with `'empty'` it answers `[]` for lists, so every state can be seen.
+For the demo, `sample()` from `@/lib/sample`: with `localStorage['reprush.sample'] = 'fail'` it rejects, with `'empty'` lists come back empty.
 
 ### Demo
 
@@ -107,4 +116,4 @@ On `/kitchen-sink?only=shell` at 390 px, Ink and Chalk:
 
 ## Not in this piece
 
-Swapping the old shell for `AppFrame`, the inbox, the settings screens, `error.tsx` and `/offline` (all Phase 2). Per-account storage (A6). Any server change.
+Swapping the old shell for `AppFrame`, the inbox, `error.tsx`, `/offline` (F-A1) and the settings screens. Per-account storage (A6). Any server change.

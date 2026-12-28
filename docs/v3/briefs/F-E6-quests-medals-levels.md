@@ -1,6 +1,6 @@
 # F-E6: calendar, quests, medals, levels
 
-**Needs:** F-E5 (routes), F-E2 (`QuestCard`, `RewardMoment`), F-E0, A1 to A4. **Beside:** F-E3, F-E4, F-E7 to F-E10.
+**Needs:** F-E5 (routes), F-E2 (`QuestCard`, `RewardMoment`), F-E0, A1 to A4, P1-A6 (`usePrefs`, for the week start). **Beside:** F-E3, F-E4, F-E7 to F-E10.
 
 **Goal.** Everything that says "you showed up": days, quests, medals and levels, with every reward claimable where you see it.
 

@@ -9,7 +9,7 @@
 ## Read first
 
 - `F-D0-answers.md`: "Every Strength screen", `League`, `RankOverview`.
-- `docs/brand-anime/round-3/build/screens-b.js` 40–42 (league), 48–49 (stats). Picture: `preview/ranks.png`.
+- `docs/brand-anime/round-3/build/screens-b.js` 40–42 (league), 47–48 (stats). Picture: `preview/ranks.png`.
 - `components/strength/ranks/` and `(tabs)/ranks/page.tsx` from F-D3.
 - `frontend/src/app/(tabs)/ranks/analysis.tsx` 123–176: the week and spread sums are right. Move them, don't invent new ones.
 - `docs/v3/contracts/social.md`, the part on ranked tables: a blocked person's row comes with `userId: null` and the name "Private lifter".

@@ -32,14 +32,16 @@ Never use old names (`primary`, `card`, `muted-foreground`, `surface` as a class
 ```ts
 Screen     { title: string; top?: ReactNode; foot?: ReactNode; gap?: 'tight'|'normal'|'loose'; bleed?: boolean; tone?: 'page'|'edge'|'dark'; center?: boolean; children }
 TopBar     { action?: { icon: IconName; label: string; href?: string; onPress?: () => void; badge?: number }; stats?: ShellStats }
-BackBar    { title: string; parent: string; end?: ReactNode; onBack?: () => void }
+BackBar    { title: string; parent?: string; end?: ReactNode; onBack?: () => void }
 StepBar    { value: number; onBack: () => void; end?: ReactNode }          // setup: back arrow and progress
 AppFrame   { children; dock?: ReactNode }                                  // squad A mounts it in (tabs)/layout.tsx, nobody else does
 ```
 
 - `Screen` sets `title` as the page's hidden `<h1>` unless `top` is a `BackBar`, keeps `foot` above the home bar, keyboard and tab bar, and keeps content free of the dock (RR-002). `edge` is the deep red interlude, `dark` the near-black tour. `bleed` drops the side margin.
-- `TopBar` reads level, streak and Spark by itself. `stats` is for the kit page only.
-- `AppFrame` shows the tab bar on `/workout /home /ranks /friends /profile` and side tabs from 900 px. Column is 480 px at most.
+- `BackBar` without `parent` has no arrow. For the Profile tab only.
+- `TopBar` reads level, streak, Spark and, for the bell, `useUnread()` (`lib/use-unread.ts`, squad E) by itself. `stats` is for the kit page only.
+- `AppFrame` shows the tab bar on `/workout /home /ranks /friends /profile` and side tabs from 900 px. Column is 480 px at most, on every width.
+- **Old pages** sit in `<OldFrame title>` from `@/components/layout/old-frame` (F-A1), which draws the `TopBar` for them. **Rewriting a page: leave `OldFrame` out and use `Screen`.** Never both, or there are two top bars.
 - **Routes.** One screen, one URL: the one printed under it in `SCREENS.md`. Sheets, questions and moments have none. A new page goes in the `(tabs)` route group, so the shell wraps it. The shell itself links to `/profile`, `/notifications`, `/profile/calendar` and `/profile/store`.
 
 ## Controls
@@ -95,7 +97,7 @@ SetRow       { n: number|'W'; last?: string; weight: string; reps: string; state
 PersonRow    Partial<Press> & { person: Person; sub?: string; end?: ReactNode }
 BoardRow     Partial<Press> & { place: number; person: Person; rank: Rank|null; value: string; me?: boolean }
 Avatar       { person: Person; size?: number; live?: boolean }             // live is the "Training now" dot
-Portrait     { person: Person; height?: number }                           // the wide coloured lifter card
+Portrait     { person: Person; height?: number; banner?: string | null }   // the wide coloured lifter card; `banner` is a CSS paint behind the lifter
 Medal        { glyph: 'bolt'|'flame'|'weight'|'star'|'trophy'|'biceps'|'crown'|'target'|'heart'|'mountain'; color?: 'bronze'|'silver'|'gold'|'platinum'|'mythic'|'fire'; size?: number; off?: boolean; label: string }
 StatTile     { value: string; label: string; icon?: IconName|ReactNode; size?: 'big'|'small' }   // put 2 or 3 in <TileRow>
 Progress     { value: number; label: string; tone?: Tone; size?: 'big'|'normal'|'small' }         // 0 to 100

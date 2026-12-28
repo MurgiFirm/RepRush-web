@@ -39,3 +39,14 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 | Director | All new tables and columns, old rows proven intact | merged |
 | Director | Replayed writes get their first answer | merged |
 | B, C, D, E | Screen briefs (`F-*`) | brief |
+
+## Build order for the screens
+
+1. Building now: A1, robot, F-D1 (`d`), F-A0 (`c`), F-E0 (`e`), P1-B3 (`a2`), F-D0 (`a3`).
+2. After A1: A2, A3, A4 side by side. After F-A0 and P1-B3: F-B0.
+3. After the kit and F-A0: F-A1 (the new shell), A6 commit 2, F-E3.
+4. After F-A1: F-B1, F-D2, F-D3, F-D7, F-E1, F-E5.
+5. Then F-B2, F-B9, F-D4, F-D5, F-D6, F-D8, F-E2, F-E4, F-E7, F-E8, F-E9.
+6. Then F-B3, then F-B4, F-B5, F-B6, F-B7, F-B8, F-E6, F-E10.
+
+Squad C's F-C briefs and Core's F-A2 onwards are being written.

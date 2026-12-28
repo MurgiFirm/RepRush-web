@@ -9,7 +9,7 @@
 ## Read first
 
 - `F-D0-answers.md`: "Every Strength screen", `lib/api/moments.ts` and how to preview one. `docs/v3/contracts/strength.md` section 7: kinds, order, data.
-- `docs/brand-anime/round-3/build/screens-c.js` 85, 97–99; `screens-b.js` 89–90. Pictures: `preview/edge-cases.png`, `preview/home.png`, `preview/ranks.png`.
+- `docs/brand-anime/round-3/build/screens-c.js` 86, 98–100; `screens-b.js` 89–90. Pictures: `preview/edge-cases.png`, `preview/home.png`, `preview/ranks.png`.
 - `contracts/kit.md`: `Moment`, `Sheet`, `Rays`.
 
 ## Build

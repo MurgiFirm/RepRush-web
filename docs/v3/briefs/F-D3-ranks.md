@@ -9,7 +9,7 @@
 ## Read first
 
 - `F-D0-answers.md`: "Every Strength screen", `lib/api/ranks.ts`, `lib/ranks.ts`.
-- `docs/brand-anime/round-3/build/screens-b.js` 35–46 and `screens-c.js` 92–96. Pictures: `preview/ranks.png`, `preview/body-map.png`.
+- `docs/brand-anime/round-3/build/screens-b.js` 35–44 and `screens-c.js` 95–97. Pictures: `preview/ranks.png`, `preview/body-map.png`.
 - `frontend/src/app/(tabs)/ranks/page.tsx`: what you replace. 29–40 for the old tab names, `GalleryPanel` for how lifts were sorted.
 - `backend/src/ranks/ranks.service.ts` 319–347: a muscle's rank comes only from lifts whose **first** primary muscle it is. "Lifts that count" uses the same rule.
 

@@ -1,5 +1,7 @@
 # P1-C5: Setup that saves as you go (web)
 
+> **Parked** (decision 17, frontend first). Replaced by `F-C0` and `F-C4` to `F-C7`. Left for later: reading and writing `/onboarding`, so setup continues on another phone.
+
 **Goal.** Setup in the app saves every answer to the account the moment Next is tapped, and opens at the same question on any phone. The old `/welcome` keeps its look and runs on the new plumbing until Phase 2 replaces its screens.
 
 **Order.** After C2 and C3, and after squad A's `frontend/src/lib/account.ts` is merged (`contracts/accounts.md`). Can be built at the same time as C4. Files shared with C4: none. Squad A also edits `auth-context.tsx`: keep your change there to the lines named below.

@@ -1,5 +1,7 @@
 # P1-C1: The front door (server)
 
+> **Parked** (decision 17, frontend first). All of it.
+
 **Goal.** Sign-up, log in and invites give clear answers that never reveal whether an email has an account, and slow down guessing. Names in any script work, and nobody gets a reserved or rude username.
 
 **Order.** First. Needs `users.inviteSentAt` from `contracts/entities-c.md`. Nothing in the web app has to change: old screens show `message`, which stays.

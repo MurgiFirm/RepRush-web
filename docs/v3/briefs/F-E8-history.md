@@ -14,7 +14,7 @@ Tried on the running server: a set can be added to and removed from a finished w
 
 ## Files
 
-`app/(tabs)/profile/history/page.tsx`, `history/[id]/page.tsx`, `history/[id]/edit/page.tsx`; `components/history/{workout-row,set-sheet}.tsx`; `lib/past-edit.ts` (pure).
+`app/(tabs)/profile/history/page.tsx`, `history/[id]/page.tsx`, `history/[id]/edit/page.tsx`; `components/history/{workout-row,set-sheet}.tsx`; `lib/past-edit.ts` (pure). One change in `lib/api/history.ts`: the filter under `deletework`.
 
 ## `history` and `emptylog`, `/profile/history`, parent `/profile`
 
@@ -35,7 +35,7 @@ Tried on the running server: a set can be added to and removed from a finished w
 
 ## `deletework`
 
-`ask`: `face-shock`, "Delete leg day?", "Its 14 sets go for good. Your ranks and streak will be worked out again without it.", yes "Delete it", no "Keep it", `danger`. "Delete it": `queueBinSession(id)`, → `/profile/history` with `replace`, toast "Leg day is deleted." It is gone from the list at once, also without a signal, because the list leaves out what waits to be deleted. `statsChanged()` when it's sent. Spark and rewards already claimed stay. If it was shared, the question adds "Its post and comments go too."
+`ask`: `face-shock`, "Delete leg day?", "Its 14 sets go for good. Your ranks and streak will be worked out again without it.", yes "Delete it", no "Keep it", `danger`. "Delete it": `queueBinSession(id)`, → `/profile/history` with `replace`, toast "Leg day is deleted." It is gone from the list at once, also without a signal, because `/profile/history` leaves out every session with a `binSession` op in `getQueue()` (`lib/offline/core.ts`; redraw with `subscribe`). Read the id the way F-B0 stores it in the op. Do the same where F-E5, F-E6 and F-E9 use `historyApi.all()`: put the filter in `historyApi.all()` itself, once. `statsChanged()` when it's sent. Spark and rewards already claimed stay. If it was shared, the question adds "Its post and comments go too."
 
 ## `editpast`, `/profile/history/[id]/edit`, parent the workout
 

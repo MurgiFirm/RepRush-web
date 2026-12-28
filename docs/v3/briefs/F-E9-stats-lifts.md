@@ -1,6 +1,6 @@
 # F-E9: statistics and lifts
 
-**Needs:** F-E5, F-E0, A1 to A4. **Beside:** F-E3, F-E4, F-E6 to F-E8, F-E10.
+**Needs:** F-E5, F-E0, A1 to A4, P1-A6 (`usePrefs`). **Beside:** F-E3, F-E4, F-E6 to F-E8, F-E10.
 
 **Goal.** Show whether it's working: how much you do, and how each lift moves. All real data, worked out on the phone from two answers.
 

@@ -9,7 +9,7 @@
 ## Read first
 
 - `F-D0-answers.md`: "Every Strength screen", `lib/local-day.ts`, `supplementsApi.plans` and its neighbours.
-- `docs/brand-anime/round-3/build/screens-b.js` 76–77; `screens-c.js` 149–152 and 180. Picture: `preview/profile.png`.
+- `docs/brand-anime/round-3/build/screens-b.js` 76–77; `screens-c.js` 150–153 and 179. Picture: `preview/profile.png`.
 - `frontend/src/app/(tabs)/profile/health.tsx` 124–end: the calls. `types.ts` 85–115: names and units per measurement.
 - `backend/src/profile/profile.service.ts` 706–755: `POST /profile/health` with `bodyweight` adds a second row for the same day and always overwrites the current weight. **So bodyweight never goes through it.**
 - `frontend/src/lib/offline/body-weight.ts`: the only way to write a bodyweight. `backend/src/body-weight/body-weight.service.ts` 13–25: one entry a day.

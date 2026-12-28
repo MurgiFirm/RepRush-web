@@ -4,6 +4,35 @@ Who an account is and whether it is set up. What is kept on the phone, and for w
 
 Written by squad C, pieces P1-C1 to C5. Error bodies are always `{ statusCode, code, message }`. `message` is ready to show; branch on `code`, never on the words.
 
+## Today: frontend first (decision 17)
+
+The rest of this file is the target. The server parts are parked, so until they land this is what is true. Checked by running v3's own backend.
+
+| Thing | Today |
+|---|---|
+| Is setup owed? | Kept on the phone: `setupStatus(user.id)` in `lib/setup.ts`. Set only by sign-up and an invite, so no older account is ever asked. `user.setup` does not exist yet |
+| Answers | On the phone at every Next, then `PATCH /profile`, which already takes all of them. Bodyweight also goes through `queueBodyWeight`. Resumes on the **same** phone; on another one the person goes Home |
+| `sex: 'average'` | The server answers 200 and drops it. The account is scored as male until D's part lands |
+| `mind`, `energy`, `commit`, `hasplan` | Phone only, gone after the tour. Nothing reads the first two yet |
+| Name | Sign-up needs one, so it sends `Lifter`. The username comes from that ("lifter", "lifter2"); the name question does not change it. Edit profile does. 40 letters, not 60 |
+| Errors | No `code`. 409 on register is "email taken", 401 on login is "wrong", 400 on activate is any bad invite. Read them with `errorCode() ?? status` from `@/lib/api/errors` |
+| Google, email code, reset code | Real in `clerk-door`, which cannot run here. Locally the sample door plays them: `424242` right, `000000` ran out, `111111` used |
+| `SAMPLE:` calls | `authApi.invite`, `setupApi.tooYoung`, `setupApi.firstMedal` |
+
+**Ready to copy, checks pass:** `contracts/code/setup.ts`, `next-path.ts` (both to `frontend/src/lib/`), `setup-rules.mjs` (to `tools/checks/`).
+
+```ts
+// lib/next-path.ts   Readers: C, E
+safeNext(raw): string | null      rememberNext(raw): void      takeNext(): string | null     // once
+joinHref(path, door?: 'sign-up' | 'login'): string             landing(user): string         // where a login lands
+// lib/setup.ts       Reader: C
+setupStatus(id): 'open' | 'tour' | null      setupHref(id): string | null      openSetup(id)      closeSetup(id)
+```
+
+`setup.ts` uses its own storage calls instead of `readMine`, because it runs before the new token is stored. Its key is spelled like `accountKey`, so a log out clears the answers. The list of ids that owe setup stays, and the answers come back from the profile.
+
+**When the server part lands:** `lib/api/setup.ts` calls `/onboarding`, `setupStatus` reads `user.setup`, and no screen changes. `GET /auth/invite/:token` then also returns `from?: string`, the name of who invited them.
+
 ## Is this account set up?
 
 `user.setup: 'none' | 'open' | 'finished'` is on every user object from `/auth/me`, `login`, `register`, `clerk`, `activate`. A missing value counts as `'none'`.

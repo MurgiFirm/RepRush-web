@@ -9,7 +9,7 @@
 ## Read first
 
 - `F-D0-answers.md`: "Every Strength screen", `goalsApi`, `lib/local-day.ts`. `docs/v3/contracts/strength.md` section 6: `Goal`, and the words of each refusal.
-- `docs/brand-anime/round-3/build/screens-b.js` 30–32, `screens-c.js` 82–84, 86. Picture: `preview/home.png`.
+- `docs/brand-anime/round-3/build/screens-b.js` 30–32, `screens-c.js` 83–85, 87–88. Picture: `preview/home.png`.
 
 ## Build
 

@@ -144,8 +144,9 @@
 /* Press: the thing sinks onto its hard edge. */
 .k-press { transition: transform 80ms; }
 .k-press:active:not(:disabled) { transform: translateY(3px); }
-.k-rush { box-shadow: inset 0 -5px 0 rgb(var(--k-rush-edge)); }
-.k-chalk { box-shadow: inset 0 -5px 0 rgb(var(--k-chalk-edge)); }
+/* `:focus-visible` is repeated because the old app's ring in globals.css is a box-shadow too. */
+.k-rush, .k-rush:focus-visible { box-shadow: inset 0 -5px 0 rgb(var(--k-rush-edge)); }
+.k-chalk, .k-chalk:focus-visible { box-shadow: inset 0 -5px 0 rgb(var(--k-chalk-edge)); }
 .k-rush:active:not(:disabled) { box-shadow: inset 0 -2px 0 rgb(var(--k-rush-edge)); }
 .k-chalk:active:not(:disabled) { box-shadow: inset 0 -2px 0 rgb(var(--k-chalk-edge)); }
 

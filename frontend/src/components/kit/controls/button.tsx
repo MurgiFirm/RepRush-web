@@ -32,8 +32,8 @@ export type ButtonProps = Press & {
 };
 
 const KINDS = {
-  rush: 'k-rush bg-rush pb-[5px] text-ink',
-  chalk: 'k-chalk bg-chalk pb-[5px] text-ink',
+  rush: 'k-rush bg-rush text-ink',
+  chalk: 'k-chalk bg-chalk text-ink',
   line: 'bg-line text-fg',
   quiet: 'text-fg',
 };
@@ -86,11 +86,14 @@ export function Button({ children, kind = 'rush', size = 'big', icon, grow, disa
       feeling={kind === 'rush' ? 'commit' : 'tick'}
       className={cn(
         'k-press relative flex shrink-0 select-none items-center justify-center gap-2.5 text-center font-black leading-tight',
+        // Heights are minimums: the padding is for a label that wraps.
         size === 'big'
-          ? 'min-h-14 rounded-btn px-5 text-[1.0625rem]'
+          ? 'min-h-14 rounded-btn px-5 py-2 text-[1.0625rem]'
           // Looks 40 px tall; the pseudo-element keeps the target at 44.
-          : 'min-h-10 rounded-small px-3.5 text-sm after:absolute after:inset-x-0 after:-inset-y-0.5',
+          : 'min-h-10 rounded-small px-3.5 py-1.5 text-sm after:absolute after:inset-x-0 after:-inset-y-0.5',
         disabled ? 'bg-raise text-mute' : KINDS[kind],
+        // 5 px more below, so the label is centred above the hard edge.
+        !disabled && (kind === 'rush' || kind === 'chalk') && (size === 'big' ? 'pb-[13px]' : 'pb-[11px]'),
         grow && 'min-w-0 flex-1',
       )}
     >

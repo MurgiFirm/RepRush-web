@@ -9,6 +9,7 @@
  * own calls because they are about other people and about numbers you type.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { readMine, sameAccount, writeMine } from '@/lib/account';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { HelpCircle, Search, TrendingUp } from 'lucide-react';
@@ -43,15 +44,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'analysis', label: 'Analysis' },
 ];
 
-function readCache(): Overview | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as Overview) : null;
-  } catch {
-    return null;
-  }
-}
+const readCache = () => readMine<Overview | null>(CACHE_KEY, null);
 
 function useOverview() {
   const [data, setData] = useState<Overview | null>(null);
@@ -59,16 +52,15 @@ function useOverview() {
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
+    const same = sameAccount();
     try {
       const res = await ranksApi.me();
+      if (!same()) return;
       setData(res.data);
       setError(false);
-      try {
-        window.localStorage.setItem(CACHE_KEY, JSON.stringify(res.data));
-      } catch {
-        /* quota — the cache is an optimisation, not a requirement */
-      }
+      writeMine(CACHE_KEY, res.data);
     } catch {
+      if (!same()) return;
       setError((prev) => prev || !readCache());
     }
   }, []);

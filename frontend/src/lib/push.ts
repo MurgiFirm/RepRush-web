@@ -80,8 +80,9 @@ export async function disablePush(): Promise<void> {
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = reg ? await reg.pushManager.getSubscription() : null;
     if (sub) {
-      await pushApi.unsubscribe(sub.endpoint);
-      await sub.unsubscribe();
+      // Both, side by side: with no signal the server cannot be told, and the next person here
+      // must still not get this one's pushes.
+      await Promise.allSettled([pushApi.unsubscribe(sub.endpoint), sub.unsubscribe()]);
     }
   } catch (e) {
     console.error(e);

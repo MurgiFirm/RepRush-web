@@ -7,6 +7,7 @@
  * tab paints instantly (and still paints offline) while the fresh copy loads.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { readMine, sameAccount, writeMine } from '@/lib/account';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -73,15 +74,7 @@ interface Summary {
 
 const CACHE_KEY = 'reprush_home_v1';
 
-function readCache(): Summary | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as Summary) : null;
-  } catch {
-    return null;
-  }
-}
+const readCache = () => readMine<Summary | null>(CACHE_KEY, null);
 
 function useSummary() {
   const [data, setData] = useState<Summary | null>(null);
@@ -89,16 +82,15 @@ function useSummary() {
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
+    const same = sameAccount();
     try {
       const res = await homeApi.summary();
+      if (!same()) return;
       setData(res.data);
       setError(false);
-      try {
-        window.localStorage.setItem(CACHE_KEY, JSON.stringify(res.data));
-      } catch {
-        /* quota — the cache is an optimisation, not a requirement */
-      }
+      writeMine(CACHE_KEY, res.data);
     } catch {
+      if (!same()) return;
       // Keep whatever the cache gave us; this is the offline path.
       setError((prev) => prev || !readCache());
     }

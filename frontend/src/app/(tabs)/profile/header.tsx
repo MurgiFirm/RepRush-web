@@ -8,20 +8,13 @@
  * same one rather than a lookalike.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { readMine, sameAccount, writeMine } from '@/lib/account';
 import { profileApi } from '@/lib/api';
 import type { Overview } from './types';
 
 const CACHE_KEY = 'reprush_profile_v1';
 
-function readCache(): Overview | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as Overview) : null;
-  } catch {
-    return null;
-  }
-}
+const readCache = () => readMine<Overview | null>(CACHE_KEY, null);
 
 export function useProfile() {
   const [data, setData] = useState<Overview | null>(null);
@@ -29,14 +22,12 @@ export function useProfile() {
   const [window_, setWindow] = useState(7);
 
   const load = useCallback(async (days = 7) => {
+    const same = sameAccount();
     try {
       const res = await profileApi.me(days);
+      if (!same()) return;
       setData(res.data);
-      try {
-        window.localStorage.setItem(CACHE_KEY, JSON.stringify(res.data));
-      } catch {
-        /* quota — the cache is an optimisation */
-      }
+      writeMine(CACHE_KEY, res.data);
     } catch {
       /* keep whatever the cache gave us */
     }

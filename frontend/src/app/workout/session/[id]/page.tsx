@@ -12,6 +12,7 @@
  * twenty minutes later in the car park.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readMine, writeMine } from '@/lib/account';
 import { useParams, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -127,12 +128,7 @@ export default function SessionPage() {
 
   // ── hydrate ──
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SETTINGS_KEY);
-      if (raw) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
-    } catch {
-      /* a bad settings blob falls back to the defaults */
-    }
+    setSettings({ ...DEFAULT_SETTINGS, ...readMine<Partial<TrackerSettings>>(SETTINGS_KEY, {}) });
   }, []);
 
   useEffect(() => subscribe(rerender), [rerender]);
@@ -271,11 +267,7 @@ export default function SessionPage() {
 
   const saveSettings = (next: TrackerSettings) => {
     setSettings(next);
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
-    } catch {
-      /* quota — settings are a preference, not data */
-    }
+    writeMine(SETTINGS_KEY, next);
   };
 
   /**

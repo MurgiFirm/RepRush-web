@@ -71,10 +71,10 @@ everything else → frontend. Removing/altering the prefix breaks all API calls.
 The frontend calls `process.env.NEXT_PUBLIC_API_URL + '/api'`. In production this is
 `https://reprush.rezwoan.codes` (set in `frontend/.env.local` on the Pi, baked in at build time),
 so requests go to `https://reprush.rezwoan.codes/api/...` which nginx proxies to `:3101`.
-Do not hardcode `localhost` in frontend code or change `frontend/src/lib/api.ts` baseURL logic.
+Do not hardcode `localhost` in frontend code or change `frontend/src/lib/api/client.ts` baseURL logic.
 
 ### 5. Workout writes go through the offline outbox, not straight to the API
-`frontend/src/lib/offline.ts` is the write path for a workout session. Logging a set,
+`frontend/src/lib/offline/` is the write path for a workout session. Logging a set,
 deleting one, starting a session and completing one all **enqueue** to a localStorage
 outbox first, then flush opportunistically; the UI renders a cached server snapshot with
 queued writes applied on top (`materializeSets`). This is what lets someone finish a
@@ -172,7 +172,7 @@ RepRush/  (→ /var/www/reprush on the Pi)
 │   ├── pi-setup.sh                ← one-time Pi setup (idempotent)
 │   └── deploy.sh                  ← what CI/CD runs each push
 ├── backend/  (NestJS — src/main.ts: port+CORS; src/app.module.ts: TypeORM)
-├── frontend/ (Next.js — src/lib/api.ts: the axios client)
+├── frontend/ (Next.js — src/lib/api/client.ts: the axios client)
 ├── DEPLOYMENT.md                  ← full deployment guide
 └── AGENTS.md                      ← this file
 ```

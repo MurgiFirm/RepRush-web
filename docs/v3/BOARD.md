@@ -8,7 +8,7 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 |---|---|---|
 | Save old work on `wip/liquid-glass` | Director | merged |
 | `v3` branch, five squad copies, ports, data | Director | merged |
-| Split `lib/api.ts` and `lib/offline.ts` | Coder in `a` | building |
+| Split `lib/api.ts` and `lib/offline.ts` | Coder in `a` | merged |
 | Click-through robot | Coder in `b` | building |
 
 ## Phase 1: the kit and the plumbing

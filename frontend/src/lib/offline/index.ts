@@ -15,7 +15,10 @@ import './social';
 import './rewards';
 import './body-weight';
 
-export { flushOutbox, pendingCount, resolveSessionId, startAutoSync, subscribe } from './core';
+export {
+  dropRefused, flushOutbox, getRefused, pendingCount, resolveSessionId, retryRefused, startAutoSync, subscribe, syncState,
+} from './core';
+export type { RefusedOp } from './core';
 export type { CachedSet, FinishPayload } from './workout';
 export {
   cacheSession, getCachedSession, getSessionPlan, materializeSets, queueCompleteSession,

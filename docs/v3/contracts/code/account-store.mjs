@@ -4,7 +4,7 @@
  * Why it exists: a mistake here either loses an unsent workout or sends it as someone else.
  */
 import { readFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import assert from 'node:assert';
-const ts=createRequire(new URL('../../frontend/package.json', import.meta.url))('typescript');
+const ts=createRequire(process.env.TS_FROM ?? new URL('../../frontend/package.json', import.meta.url))('typescript');
 const js=ts.transpileModule(readFileSync(process.argv[2],'utf8'),{compilerOptions:{module:'ESNext',target:'ES2020'}}).outputText;
 let n=0; let limit=Infinity; const m=new Map();
 const ls={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{let t=v.length+k.length;for(const[a,b]of m)if(a!==k)t+=a.length+b.length;if(t>limit)throw Error('quota');m.set(k,v)},removeItem:k=>m.delete(k),key:i=>[...m.keys()][i],get length(){return m.size}};

@@ -1,5 +1,7 @@
 # Contract: days, bodyweight, body map, ranks, goals, moments
 
+**Frontend first (28 December).** The shapes below are what screens use today. What the server cannot answer yet comes from `lib/sample` through `lib/api`; `briefs/F-D0-answers.md` lists which. The server pieces D1, D2 and D4 to D7 are parked; D3, the body map, is `briefs/F-D1-body-map.md`.
+
 Squad D. `D1` to `D7` name the Phase 1 piece that delivers a line. Error bodies are `{ statusCode, code, message }`, as in `account.md`; `message` is ready to show.
 
 **Code, ready to copy** (each file compiles against the repo and passes its own `__selfcheck()`): `contracts/code/day.ts`, `streak.ts`, `target.ts`, `goal-math.ts`, `league-math.ts`, `body-map.tsx`, `build-body-map.py`.
@@ -82,6 +84,7 @@ interface BodyMapProps {
   describe?: (m: MuscleId) => string                  // with onPick: read after the name, "Quads, Gold II"
   picked?: MuscleId | null                           // outlined
 }
+// BodyFit, same props: `height` is the most it may take; it shrinks to the space it is given
 type BodyTone = Tier | 'main' | 'helper' | 'light' | 'fire' | 'warm'
 ```
 

@@ -1,6 +1,18 @@
 # Contract: settings, pushes, account data
 
-Squad A owns this. Defaults on the server: `backend/src/profile/preferences.ts` (made by P1-E0, then A's). Mirror on the phone: `frontend/src/lib/feedback.ts`. Pieces: P1-A5 (server), P1-A6 (phone).
+Squad A owns this. Defaults on the server: `backend/src/profile/preferences.ts` (made by P1-E0, then A's). Mirror on the phone: `frontend/src/lib/feedback.ts`. Pieces: P1-A5 (server), P1-A6 (phone). **The server half is parked; see the next section for what works today.**
+
+## Until the server is unparked
+
+| Part | Today |
+|---|---|
+| `units weekStart analysisWindow suggestedWorkouts biggerDiscoveryPosts haptics sfx restAlert` | saved on the server |
+| `notifyWorkout` | saved, through `users.remindWorkouts` |
+| every other preference | works at once and after a reload, on this phone and for this account only; gone at log out. Kept in `reprush_prefs_phone_v1`. When the server learns them, the phone sends that record once and drops it |
+| Pushes | the old 17:00 and 20:00 reminders only. The other `notify…` switches are kept and change nothing yet |
+| Everything under "Account data" | not there: sample answers from `lib/api`, marked `// SAMPLE:`. Deleting must say it did **not** happen, never pretend |
+
+Screens don't need to know any of this: `usePrefs()` is the same before and after.
 
 ## Preferences
 

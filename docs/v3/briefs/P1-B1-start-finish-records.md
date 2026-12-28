@@ -1,5 +1,7 @@
 # P1-B1: starting, finishing and binning a workout on the server
 
+> **Parked, 28 December: frontend first.** Do not start this until the Director unparks it.
+
 **Goal.** A workout starts once, ends once and at the right time, however late or often the phone says so, and there is never a second unfinished one lying around. Records get one definition, worked out from the sets instead of stored.
 
 **Order.** First of the server pieces. Needs the entities and `contracts/workout.md` part 2 in place. **Beside:** B3.

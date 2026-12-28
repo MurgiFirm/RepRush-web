@@ -1,6 +1,6 @@
 # P1-A2: buttons, fields, pickers and rows
 
-**After P1-A1. Built at the same time as A3 and A4, in another copy.**
+**After P1-A1. Built at the same time as A3 and A4, in another copy.** Frontend only. No server change.
 
 **Goal.** Build every control and row from the contract, so no squad ever makes its own. They must behave the same everywhere: under a thumb, on a keyboard, with a screen reader and at 200% text.
 
@@ -20,7 +20,7 @@ Styling: Tailwind names from A1 (`bg-surface`, `text-mute`, `rounded-btn`, `t-s`
 
 - `docs/v3/contracts/kit.md`: "Controls" and "Rows and cards". Props and rules there are law; this brief adds how.
 - `docs/v3/DESIGN.md`.
-- Looks, in `docs/brand-anime/round-3/build/`: `kit.js` 17–24 (`css`), 54 `btn`, 61 `chips`, 68 `h2`, 69 `li`, 70 `ibox`, 71 `tog`. `screens-a.js` 9 `opt`, 31 `ruler`, 50 `dial`. `screens-c.js` 20 `search`. Search `field` in `screens-a.js` for the text field.
+- Looks, in `docs/brand-anime/round-3/build/`: `kit.js` 17–24 (`css`), 54 `btn`, 61 `chips`, 68 `h2`, 69 `li`, 70 `ibox`, 71 `tog`. `screens-a.js` 9 `opt`, 31 `ruler`, 50 `dial`. `screens-c.js` 20 `search`. `screens-a.js` 89 `field`.
 - `frontend/src/components/ui/pickers.tsx`: native scroll with snapping. Take its method for `Ruler` and `Wheel`; don't import it.
 - `frontend/src/lib/units.ts` 21–30.
 
@@ -53,7 +53,7 @@ Styling: Tailwind names from A1 (`bg-surface`, `text-mute`, `rounded-btn`, `t-s`
 
 `number.ts`, pure, with `__selfcheck()`:
 
-- `parseNum(raw): number | null`: trims, takes one comma or one dot as the decimal mark. When both appear, the last one is the decimal mark and the other groups thousands: "1.234,5" and "1,234.5" are 1234.5. One comma followed by exactly three digits, with 1 to 3 digits before it, is a thousand: "1,250" is 1250; "82,5" is 82.5. Also Bangla and Arabic digits. "", "-", "1e5", "12kg" are null.
+- `parseNum(raw): number | null`: trims, takes one comma or one dot as the decimal mark. When both appear, the last one is the decimal mark and the other groups thousands: "1.234,5" and "1,234.5" are 1234.5. One comma followed by exactly three digits, with 1 to 3 digits before it, is a thousand: "1,250" is 1250; "82,5" is 82.5; a leading zero makes it a decimal, "0,125". Also Bangla and Arabic digits. "", "-", "1e5", "12kg" are null.
 - `stepTo(value, dir, step, min, max)`: next multiple of `step` counted from `min`, rounded to 4 places, so 0.1 steps never show 0.30000000000000004. A typed value between steps goes to the nearest step in that direction.
 - `holdDelay(n)`: 400 ms before the second step, then 120 ms, 60 ms from the 10th, 30 ms from the 30th.
 
@@ -63,7 +63,7 @@ Styling: Tailwind names from A1 (`bg-surface`, `text-mute`, `rounded-btn`, `t-s`
 
 ### Text
 
-- `TextField`: label above, always visible and tied with `htmlFor`. 52 px, radius 16, `surface`, 2 px `line`, `rush` when focused, 16 px text so iPhones don't zoom. `type` sets the keyboard: email → `inputMode="email"`, no capitals, no spell check; number → `numeric`; decimal → `decimal` and `type="text"`; date and time → the phone's own picker. `error` wins over the message from `check`. Messages sit in one line under the field with `role="alert"` for errors, `aria-describedby` for hints; the line keeps its height so nothing jumps. `status`: "Checking…" or a green tick with "Free".
+- `TextField`: label above, always visible and tied with `htmlFor`. 56 px, radius 16, `surface`, 2 px `line`, `rush` when focused, 16 px text so iPhones don't zoom. `type` sets the keyboard: email → `inputMode="email"`, no capitals, no spell check; number → `numeric`; decimal → `decimal` and `type="text"`; date and time → the phone's own picker. `error` wins over the message from `check`. Messages sit in one line under the field with `role="alert"` for errors, `aria-describedby` for hints; the line keeps its height so nothing jumps. `status`: "Checking…" or a green tick with "Free".
 - `max` counts letters as people see them (`Intl.Segmenter`, else `Array.from`), shows "12 left" for the last 20%, and refuses more without cutting a paste in half through an emoji.
 - `CodeField`: one real input under `length` drawn boxes, `autocomplete="one-time-code"`, digits only, paste of "123 456" works, `onDone` once per full code. An error shakes it once (not with less motion), and the code can be corrected.
 - `SearchField`: waits 300 ms, Enter searches at once, never sends the same words twice in a row, `type="search"` with our own clear button. Recent words show as chips while the field is focused and empty, stored with `localStorage` under `reprush_recent/<recent>` for now, five, newest first. A6 moves them to per-account storage: keep the reading and writing in two small functions in `recent.ts`.

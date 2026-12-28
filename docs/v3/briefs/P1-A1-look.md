@@ -24,7 +24,7 @@ frontend/src/components/kit/
   base/      index.ts icon.tsx icon-paths.ts glyph-paths.ts logo.tsx rep.tsx small-art.tsx motion.ts feel.ts    yours for good
   controls/  index.ts button.tsx                                    A2 takes over
   shell/     index.ts nav.ts toast.ts overlays.tsx                  A3 takes over
-  game/      index.ts progress.tsx avatar.tsx                       A4 takes over
+  game/      index.ts tiers.ts progress.tsx avatar.tsx                    A4 takes over
   demo/      base.tsx controls.tsx shell.tsx game.tsx part.tsx
 ```
 
@@ -32,7 +32,7 @@ First versions for the others, with the full props type from the contract, so im
 
 - `controls/button.tsx`: `Button` and `IconButton`, right look, working `onPress`, `href`, `disabled`, `submit`. Not yet: `why`, `busy`, double-tap lock.
 - `shell/nav.ts`: `useGo()` that calls `router.push` or `replace`. `shell/toast.ts`: `toast()` that only stores the message. `shell/overlays.tsx`: `<Overlays/>` that returns null.
-- `game/progress.tsx`: `Progress`, complete. `game/avatar.tsx`: `Avatar`, complete.
+- `game/tiers.ts`: `TIER_HEX: Record<Tier, string>` from `kit.js` line 5, `unranked` #8D8698, and `toneColor(tone: Tone): string`. A3 and A4 both use it. `game/progress.tsx`: `Progress`, complete. `game/avatar.tsx`: `Avatar`, complete.
 
 `Avatar`: square with radius 32% of its size, the photo if there is one, else the lifter at 92% height standing on the bottom edge. Colours: dev #FFD9B8, nia #FFD166, leo #BFE8E2, mara #FFB3C0, omar #C9C4F4, yuki #BFE0FF. Old `avatarId` values map idle→dev, cheer→nia, flex→omar, fire→leo, sleep→yuki, sad→mara; anything else is dev. A photo that fails to load shows the lifter.
 

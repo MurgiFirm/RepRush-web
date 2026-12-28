@@ -115,7 +115,7 @@ Icon         { name: IconName; size?: number }                 Glyph { name: str
 
 Rep: full poses from 100 px, faces below that, never under 48. One bubble per screen. Charts carry a hidden text list of their values.
 
-**Body map, proposed to squad D:** `import { BodyMap } from '@/components/body'`, props `{ side: 'front'|'back'|'both'; height: number; fills: Partial<Record<MuscleId, { tone: Tier|'main'|'helper'|'light'|'fire'|'warm' }>>; figure?: 'man'|'woman'; onPick?: (m: MuscleId) => void; label: string }`. `figure` defaults to the `bodyMap` preference. If `contracts/strength.md` differs, it wins.
+**Body map:** squad D's, `import { BodyMap } from '@/components/kit/body-map'`. Props and colours: `strength.md`, "Body map".
 
 ## Over the page
 
@@ -167,6 +167,16 @@ mins(sec) "52 min", "1 h 5 min"     clock(sec) "24:45", "1:02:10"
 ```
 
 Dates: pass an ISO string or `Date`; `YYYY-MM-DD` is read as a local day. Stored numbers stay kg and cm.
+
+## An endpoint that does not exist yet
+
+The frontend is finished first, against the server as it is on v3 today. Where a screen needs an answer the server cannot give yet:
+
+- The sample answer lives in `frontend/src/lib/sample/<feature>.ts`, typed with the shape from that feature's contract. One file per feature, owned by the squad that owns the feature.
+- **The `lib/api/<feature>.ts` function returns it**, as `Promise<{ data: T }>` like every other call, so `useLoad` and error handling work unchanged: `inbox: () => sample(INBOX)`. `sample(value)` is in `lib/sample/index.ts` and waits 300 ms, so loading states are seen.
+- A screen never imports from `lib/sample`, and never knows. When the real endpoint lands, one line in `lib/api` changes and the sample goes.
+- A write that has no endpoint yet changes the sample in memory, so the screen reacts, and is gone after a reload. **Never do this for a workout, a set or a bodyweight:** those always go through `lib/offline` to the real server.
+- Mark each with `// SAMPLE: <method and path it stands in for>`. `grep -rn "SAMPLE:" frontend/src` is the list of backend work left.
 
 ## Layouts
 

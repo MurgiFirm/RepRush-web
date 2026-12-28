@@ -1,5 +1,7 @@
 # P1-B2: sets, the plan and lift notes on the server
 
+> **Parked, 28 December: frontend first.** Do not start this until the Director unparks it.
+
 **Goal.** A set can be sent, changed or taken away from any phone, in any order and any number of times, and the newest edit wins. The server also keeps the changed plan and one note per lift, so another phone can carry on.
 
 **After:** B1. **Beside:** B3.

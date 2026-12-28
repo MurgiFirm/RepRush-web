@@ -15,12 +15,12 @@ const ACCOUNT = 'reprush_account_v1';
 /** Kept through a log out while something is unsent. A squad adding workout state adds its name here. */
 const WORKOUT_KEYS = [
   'reprush_outbox_v1', 'reprush_session_cache_v1', 'reprush_id_map_v1', 'reprush_active_session_v1',
-  'reprush_rest_v1', 'reprush_working_copy_v1',
+  'reprush_rest_v1',
 ];
-/** One storage name per waiting or refused write, see `offline/core.ts`. Kept the same way. */
-const WORKOUT_PREFIXES = ['reprush_op_v2/', 'reprush_refused_v1/'];
-/** Names that older versions stored without an account. The first four can hold an unsent workout. */
-const OLD_KEYS = [...WORKOUT_KEYS.slice(0, 5), 'reprush_user_v1', 'reprush_calc_history_v1', 'reprush_tracker_settings_v1'];
+/** The same, for things stored one name each: waiting writes, refused writes, live workout copies. */
+const WORKOUT_PREFIXES = ['reprush_op_v2/', 'reprush_refused_v1/', 'reprush_working_copy_v1/'];
+/** Names that older versions stored without an account. The first five can hold an unsent workout. */
+const OLD_KEYS = [...WORKOUT_KEYS, 'reprush_user_v1', 'reprush_calc_history_v1', 'reprush_tracker_settings_v1'];
 /** Old copies of server answers: nobody can say whose they are, and they load again. */
 const OLD_CACHES = ['reprush_home_v1', 'reprush_profile_v1', 'reprush_ranks_v1'];
 const UNCLAIMED = 'unclaimed';
@@ -141,12 +141,13 @@ export function leaveAccount(everything = false) {
 
 function tidy(id: string, everything = false) {
   const mine = names().filter((k) => k.endsWith(`:${id}`)).map((k) => k.slice(0, -id.length - 1));
-  const isWrite = (name: string) => WORKOUT_PREFIXES.some((p) => name.startsWith(p));
+  const isWork = (name: string) => WORKOUT_KEYS.includes(name) || WORKOUT_PREFIXES.some((p) => name.startsWith(p));
+  const isWrite = (name: string) => WORKOUT_PREFIXES.slice(0, 2).some((p) => name.startsWith(p));
   // The old one-array queue counts until `offline/core.ts` has split it. A list that cannot be read is kept too.
   const old = get(`${WORKOUT_KEYS[0]}:${id}`);
   const unsent = mine.some(isWrite) || (old !== null && old !== '[]');
   const keep = !everything && (unsent || mine.includes(WORKOUT_KEYS[3]));
-  for (const name of mine) if (!keep || !(isWrite(name) || WORKOUT_KEYS.includes(name))) drop(`${name}:${id}`);
+  for (const name of mine) if (!keep || !isWork(name)) drop(`${name}:${id}`);
 }
 
 /** The service worker files answers by URL, not by person, so they go whenever the person changes. */

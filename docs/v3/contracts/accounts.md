@@ -2,7 +2,7 @@
 
 Whose queue, cache and drafts are whose. Squad A owns it. B owns the queue entry shape and the flush rules (`workout.md`, "Core changes"); the two sets of edits below touch different lines and go in together.
 
-**Code, ready to copy:** `contracts/code/account.ts` → `frontend/src/lib/account.ts`. `contracts/code/account-store.mjs` → `tools/checks/account-store.mjs`. The check passes today: 12 drills, including a full phone, blocked storage, a rollback, another tab and an unknown owner.
+**Code, ready to copy:** `contracts/code/account.ts` → `frontend/src/lib/account.ts` (it already has the edits `workout.md` asks for). `contracts/code/account-store.mjs` → `tools/checks/account-store.mjs`. The check passes today: 12 drills, including a full phone, blocked storage, a rollback, another tab and an unknown owner.
 
 ## The rule
 
@@ -21,7 +21,7 @@ Two facts, kept apart. The **account** is whose data this page reads and writes.
 
 ## Names
 
-Stored as `<name>:<account id>`. Shapes do not change. `reprush_op_v2/<op id>` and `reprush_refused_v1/<op id>` (B's queue, one name per write), `reprush_outbox_v1` (the queue before v3, split up by `core.ts`), `reprush_session_cache_v1`, `reprush_id_map_v1`, `reprush_active_session_v1`, `reprush_rest_v1`, `reprush_user_v1` (the cached `/auth/me`), `reprush_calc_history_v1`, `reprush_tracker_settings_v1`, `reprush_working_copy_v1` (B's saved live workout: B may rename it, then change `WORKOUT_KEYS` too), and `reprush_load_v1/<key>` for `useLoad`. Per phone, no account: token, account, theme, referral code, exercise catalog.
+Stored as `<name>:<account id>`. Shapes do not change. `reprush_op_v2/<op id>` and `reprush_refused_v1/<op id>` (B's queue, one name per write), `reprush_outbox_v1` (the queue before v3, split up by `core.ts`), `reprush_session_cache_v1`, `reprush_id_map_v1`, `reprush_active_session_v1`, `reprush_rest_v1`, `reprush_user_v1` (the cached `/auth/me`), `reprush_calc_history_v1`, `reprush_tracker_settings_v1`, `reprush_working_copy_v1/<session>` (B's live workout), and `reprush_load_v1/<key>` for `useLoad`. Per phone, no account: token, account, theme, referral code, exercise catalog.
 
 **Everyone:** store private things with `readMine(name, fallback)`, `writeMine(name, value)` and `dropMine(name)` from `@/lib/account`. `namesMine(prefix)` lists what is stored under a prefix. Never `localStorage` directly. After a wait, check `sameAccount()` before storing.
 
@@ -50,7 +50,8 @@ export function setActiveSession(s: ActiveSession | null) {
 }
 
 // lib/offline/social.ts — import removeOps in place of getQueue and setQueue
-  removeOps<ReactOp>((op) => op.kind === 'react' && op.sessionId === sessionId);
+  // One that was already sent stays: the server may have it, and this one goes after it.
+  removeOps<ReactOp & { tries?: number }>((op) => op.kind === 'react' && op.sessionId === sessionId && !op.tries);
 
 // lib/offline/index.ts — the core line becomes
 export { dropRefused, flushOutbox, getRefused, pendingCount, resolveSessionId, retryRefused, startAutoSync, subscribe, syncState } from './core';
@@ -61,15 +62,21 @@ export type { RefusedOp } from './core';
 export { getToken, setToken, expireToken as clearToken } from './account';
 
 // lib/api/client.ts — import { canSend, expireToken, getToken } from '../account'; import { getActiveSession } from '../active-session'
+// `isPublicRoute` gets `export`. Below it, new:
+/** The login ran out: ask for it, then come back here. Never pulls anyone out of a running workout. */
+export function askForLogin() {
+  const { pathname, search } = window.location;
+  if (isPublicRoute(pathname) || pathname.startsWith('/workout/') || getActiveSession()) return;
+  window.location.href = `/login?again=1&next=${encodeURIComponent(pathname + search)}`;
+}
 // request interceptor, before the token is attached:
     if (config.headers?.['X-Idempotency-Key'] && !canSend()) return Promise.reject(new Error('its owner is not logged in'));
 // response interceptor, replacing the 401 line:
     if (err.response?.status === 401 && typeof window !== 'undefined' && !isPublicRoute(window.location.pathname)) {
       // A late 401 for an older login must not end the new one.
       if (err.config?.headers?.Authorization === `Bearer ${getToken()}`) expireToken();
-      const path = window.location.pathname;
-      if (!path.startsWith('/workout/') && !getActiveSession())
-        window.location.href = `/login?again=1&next=${encodeURIComponent(path + window.location.search)}`;
+      // Logging out with a login that has run out is still just logging out.
+      if (!err.config?.url?.startsWith('/auth/logout')) askForLogin();
     }
 ```
 
@@ -77,4 +84,4 @@ A 401 now means "the login ran out" and nothing else. A wrong password on a sign
 
 ## What the screens see
 
-`useOnline().needsLogin` is true when the account is known and the login is gone. `lib/auth-context.tsx` keeps the cached person while a workout is running, so the session screen carries on. `logout()` calls `leaveAccount()`; the Log out question first shows `pendingCount()` and offers "Send them first" (case 43). `/login?again=1` shows "Quick check. Still you?".
+`useOnline().needsLogin` is true when the account is known and the login is gone. `useAuth().user` is whose data this is: it stays when the login runs out, so a running workout carries on, and it is null on public pages then, so `/login` works. Log out only through `useLogOut()` from `lib/log-out.ts`: it counts what is unsent and offers "Send them first" (case 43). `logout()` itself asks nothing. `/login?again=1` shows "Quick check. Still you?".

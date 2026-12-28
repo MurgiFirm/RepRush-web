@@ -52,6 +52,13 @@ export class User {
   @Column({ nullable: true })
   inviteToken: string;
 
+  /**
+   * When the current invite was sent. Null for invites sent before v3, which never run out:
+   * an old link in somebody's inbox must keep working. Read by `inviteState` in `auth/invite.ts`.
+   */
+  @Column({ type: 'datetime', nullable: true })
+  inviteSentAt: Date;
+
   // ── v2 profile ────────────────────────────────────────────────
   // All nullable: every v1 account predates these and must keep working.
 

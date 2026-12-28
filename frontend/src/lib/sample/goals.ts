@@ -1,13 +1,14 @@
 /**
  * Goals, until the server has the v3 ones (`contracts/strength.md` 6).
  *
- * One list in memory, gone on reload. Every date is worked out from today, so
- * the sample never goes stale. `lib/api/goals.ts` is the only reader of the list.
+ * One list for each login, in memory, gone on reload. Every date is worked out
+ * from today, so the sample never goes stale. `lib/api/goals.ts` is the only reader of the list.
  */
 import { sampleError } from '../api/errors';
 import type { Goal, NewGoal } from '../api/goals';
-import { addDays, diffDays, localDay } from '../local-day';
+import { addDays, diffDays, isDayKey, localDay } from '../local-day';
 import { maxOf } from '../ranks';
+import { perAccount } from './per-account';
 
 const MAX_ACTIVE = 10;
 /** Three years, the furthest a goal can be set. */
@@ -61,8 +62,7 @@ export function buildGoal(input: NewGoal, now: { current: number; name: string }
   }
 
   const { targetDate, weightKg } = input;
-  // Day strings sort as dates; anything that is not one gives NaN or fails the pattern.
-  const ahead = /^\d{4}-\d{2}-\d{2}$/.test(targetDate) ? diffDays(today, targetDate) : NaN;
+  const ahead = isDayKey(targetDate) ? diffDays(today, targetDate) : NaN; // NaN is never within
   if (!within(ahead, 1, FURTHEST_DAYS)) throw sampleError('goal_date', 'Pick a day from tomorrow to three years from now.');
 
   const dated = (type: Goal['type'], title: string, target: number): Goal => ({
@@ -135,9 +135,8 @@ export function seedGoals(today: string): Goal[] {
   ];
 }
 
-let list: Goal[] | null = null;
-/** The one list, made on first use so "today" is the day it is read. */
-export const goalList = (): Goal[] => (list ??= seedGoals(localDay()));
+/** The signed-in login's list, made on first use so "today" is the day it is read. */
+export const goalList = perAccount(() => seedGoals(localDay()));
 
 // ── self-check ────────────────────────────────────────────────────
 export const __selfcheck = () => {
@@ -182,6 +181,9 @@ export const __selfcheck = () => {
   eq(code(lift(100, 1, today), 90), 'goal_date', 'today is too soon');
   eq(code(lift(100, 1, addDays(today, 1)), 90), 'ok', 'tomorrow is fine');
   eq(code(lift(100, 1, addDays(today, 1096)), 90), 'goal_date', 'too far');
+  eq(code(lift(100, 1, '2027-02-30'), 90), 'goal_date', 'no such day');
+  eq(code(lift(100, 1, '2027-13-01'), 90), 'goal_date', 'no such month');
+  eq(code(lift(100, 1, '2028-02-29'), 90), 'ok', 'a leap day');
   eq(code(lift(100), 90, 9), 'ok', 'the 10th goal');
   eq(code(lift(100), 90, 10), 'goal_limit', 'the 11th goal');
   eq(code({ type: 'consistency', perWeek: 8, weeks: 4 }, 0), 'goal_invalid', 'eight days a week');

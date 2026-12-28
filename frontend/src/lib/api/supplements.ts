@@ -38,11 +38,11 @@ export const creatineApi = {
     api.get('/creatine/history', { params: { days } }),
   deleteLog: (id: number) => api.delete(`/creatine/${id}`),
   // SAMPLE: creatine reminder time
-  reminder: () => sample({ remindAt: creatine.remindAt }),
+  reminder: () => sample({ remindAt: creatine().remindAt }),
   // SAMPLE: creatine reminder time
   setReminder: async (remindAt: string | null) => {
     const res = await sample({ remindAt });
-    creatine.remindAt = remindAt;
+    creatine().remindAt = remindAt;
     return res;
   },
 };

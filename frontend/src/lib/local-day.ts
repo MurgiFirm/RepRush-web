@@ -14,6 +14,10 @@ const utc = (day: string) => Date.parse(`${day}T00:00:00Z`);
 export const localDay = (d: Date = new Date()): string =>
   `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+/** A real calendar day. `2026-02-30` is not one: `Date` would quietly read it as 2 March. */
+export const isDayKey = (v: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(utc(v)) && addDays(v, 0) === v;
+
 /** `n` days after `day`; negative goes back. */
 export const addDays = (day: string, n: number): string =>
   new Date(utc(day) + n * DAY_MS).toISOString().slice(0, 10);

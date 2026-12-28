@@ -3,6 +3,7 @@
  */
 import api from './client';
 import { sample } from '../sample';
+import { perAccount } from '../sample/per-account';
 import { gameApi } from './gamification';
 import { ranksApi } from './ranks';
 import { socialApi } from './social';
@@ -55,11 +56,11 @@ const REWARD = {
   welcome: { spark: 150, xp: 100, title: 'Fresh Meat' },
   week: { spark: 300, xp: 250, title: 'Still Here' },
 };
-// ponytail: collected quests are forgotten on reload and shared by every account on this phone; the server will own it.
-const collected = new Set<keyof typeof REWARD>();
+// ponytail: collected quests are forgotten on reload; the server will own it.
+const collected = perAccount(() => new Set<keyof typeof REWARD>());
 
 function quest(which: keyof typeof REWARD, tasks: [string, string, boolean][]): StarterQuest | null {
-  if (collected.has(which)) return null;
+  if (collected().has(which)) return null;
   const list = tasks.map(([id, label, done]) => ({ id, label, done }));
   return { tasks: list, done: list.filter((t) => t.done).length, ...REWARD[which] };
 }
@@ -108,7 +109,7 @@ export const homeApi = {
   // SAMPLE: POST /gamification/starter/:which/collect
   collectStarter: async (which: keyof typeof REWARD) => {
     const res = await sample({ ...REWARD[which] });
-    collected.add(which);
+    collected().add(which);
     return res;
   },
 };

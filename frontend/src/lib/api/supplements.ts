@@ -2,6 +2,31 @@
  * Supplements, and creatine which still has its own endpoints.
  */
 import api from './client';
+import { sample } from '../sample';
+import { creatine, saveSchedule, scheduleOf } from '../sample/supplements';
+
+/** `remindAt` is a time on the phone, `"21:00"`. */
+export type Schedule = { when: 'daily' | 'training'; remindAt: string | null };
+export type Plan = { id: number; name: string; unit: string; amount: number; takenToday: number; logIds: number[]; schedule: Schedule };
+
+type Row = {
+  id: number;
+  name: string;
+  unit: string;
+  defaultDose: number | null;
+  totalToday?: number;
+  logs?: { id: number }[];
+};
+
+const toPlan = (s: Row): Plan => ({
+  id: s.id,
+  name: s.name,
+  unit: s.unit,
+  amount: s.defaultDose ?? 1,
+  takenToday: s.totalToday ?? 0,
+  logIds: (s.logs ?? []).map((l) => l.id),
+  schedule: scheduleOf(s.id), // SAMPLE: supplements.schedule
+});
 
 // ─── Creatine ─────────────────────────────────────────────────────────────────
 export const creatineApi = {
@@ -12,6 +37,14 @@ export const creatineApi = {
   getHistory: (days?: number) =>
     api.get('/creatine/history', { params: { days } }),
   deleteLog: (id: number) => api.delete(`/creatine/${id}`),
+  // SAMPLE: creatine reminder time
+  reminder: () => sample({ remindAt: creatine.remindAt }),
+  // SAMPLE: creatine reminder time
+  setReminder: async (remindAt: string | null) => {
+    const res = await sample({ remindAt });
+    creatine.remindAt = remindAt;
+    return res;
+  },
 };
 
 // ─── Supplements ──────────────────────────────────────────────────────────────
@@ -28,4 +61,17 @@ export const supplementsApi = {
   updateLog: (logId: number, amount: number) => api.patch(`/supplements/log/${logId}`, { amount }),
   deleteLog: (logId: number) => api.delete(`/supplements/log/${logId}`),
   getHeatmap: (year?: number) => api.get('/supplements/heatmap', { params: { year } }),
+
+  plans: async (): Promise<{ data: Plan[] }> => ({ data: (await api.get<Row[]>('/supplements/today')).data.map(toPlan) }),
+  addPlan: async (p: { name: string; unit: string; amount: number; schedule: Schedule }): Promise<{ data: Plan }> => {
+    const { data } = await api.post<Row>('/supplements', { name: p.name, unit: p.unit, defaultDose: p.amount });
+    saveSchedule(data.id, p.schedule); // SAMPLE: supplements.schedule
+    return { data: toPlan(data) };
+  },
+  // SAMPLE: supplements.schedule
+  setSchedule: async (id: number, s: Schedule): Promise<{ data: Schedule }> => {
+    const res = await sample(s);
+    saveSchedule(id, s);
+    return res;
+  },
 };

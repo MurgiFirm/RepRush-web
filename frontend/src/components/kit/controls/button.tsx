@@ -2,20 +2,20 @@
 /**
  * Button and IconButton (docs/v3/contracts/kit.md).
  *
- * First version, from P1-A1: the look, `onPress`, `href`, `disabled`, `submit`.
- * Not yet: `why`, `busy` and the double-tap lock (P1-A2). The props are already
- * the full contract, so no import changes later.
- *
  * Load-bearing: a press is the browser's own click, so it fires on release and
- * sliding off cancels. Fills are Tailwind classes because preflight clears
- * button backgrounds after kit.css.
+ * sliding off cancels. While busy the label stays in place, only unseen, so the
+ * width and the accessible name do not change. Fills are Tailwind classes because
+ * preflight clears button backgrounds after kit.css.
  */
-import type { MouseEvent, ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { IconName, Press } from '../types';
 import { Icon } from '../base/icon';
 import { feel } from '../base/feel';
-import { useGo } from '../shell/nav';
+import { pop } from '../base/motion';
+import { usePress } from './press';
+import { Pressable } from './pressable';
 
 export type ButtonProps = Press & {
   children: ReactNode;
@@ -25,7 +25,9 @@ export type ButtonProps = Press & {
   icon?: IconName;
   submit?: boolean;
   disabled?: boolean;
+  /** With `disabled`: looks off, stays reachable, and says this when tapped. */
   why?: string;
+  /** The caller is saving: a spinner, and taps are ignored. */
   busy?: boolean;
   /** Shares a row with its neighbours. */
   grow?: boolean;
@@ -38,54 +40,30 @@ const KINDS = {
   quiet: 'text-fg',
 };
 
-/** A real link when it goes somewhere, so it can be read and long-pressed as one. */
-function Pressable({
-  onPress, href, submit, disabled, feeling, className, label, children,
-}: Press & {
-  submit?: boolean;
-  disabled?: boolean;
-  feeling: 'tick' | 'commit';
-  className: string;
-  label?: string;
-  children: ReactNode;
-}) {
-  const go = useGo();
-  const press = () => {
-    feel(feeling);
-    void onPress?.();
-  };
+export function Button({ children, kind = 'rush', size = 'big', icon, grow, disabled, why, busy, onPress, href, submit }: ButtonProps) {
+  const hard = kind === 'rush' || kind === 'chalk';
+  const press = usePress({
+    href,
+    disabled: disabled || busy,
+    why: disabled ? why : undefined,
+    onPress: () => {
+      if (hard) feel('tick');
+      return onPress?.();
+    },
+  });
+  const spin = busy || press.spinning;
 
-  if (href && !disabled) {
-    const follow = (e: MouseEvent) => {
-      // A modified click means "open elsewhere": leave that to the browser.
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      press();
-      go(href);
-    };
-    return (
-      <a href={href} onClick={follow} className={className} aria-label={label}>
-        {children}
-      </a>
-    );
-  }
-  return (
-    <button type={submit ? 'submit' : 'button'} onClick={press} disabled={disabled} className={className} aria-label={label}>
-      {children}
-    </button>
-  );
-}
-
-export function Button({ children, kind = 'rush', size = 'big', icon, grow, disabled, onPress, href, submit }: ButtonProps) {
   return (
     <Pressable
-      onPress={onPress}
+      run={press.run}
       href={href}
       submit={submit}
+      // Busy is not "off": the button keeps its look and its focus.
       disabled={disabled}
-      feeling={kind === 'rush' ? 'commit' : 'tick'}
+      why={why}
+      aria-busy={busy || press.busy || undefined}
       className={cn(
-        'k-press relative flex shrink-0 max-w-full select-none items-center justify-center gap-2.5 text-center [overflow-wrap:anywhere] font-black leading-tight',
+        'k-press kc-btn relative flex shrink-0 max-w-full select-none items-center justify-center text-center [overflow-wrap:anywhere] font-black leading-tight',
         // Heights are minimums: the padding is for a label that wraps.
         size === 'big'
           ? 'min-h-14 rounded-btn px-5 py-2 text-[1.0625rem]'
@@ -93,18 +71,22 @@ export function Button({ children, kind = 'rush', size = 'big', icon, grow, disa
           : 'min-h-10 rounded-small px-3.5 py-1.5 text-sm after:absolute after:inset-x-0 after:-inset-y-0.5',
         disabled ? 'bg-raise text-mute' : KINDS[kind],
         // 5 px more below, so the label is centred above the hard edge.
-        !disabled && (kind === 'rush' || kind === 'chalk') && (size === 'big' ? 'pb-[13px]' : 'pb-[11px]'),
+        !disabled && hard && (size === 'big' ? 'pb-[13px]' : 'pb-[11px]'),
         grow && 'min-w-0 flex-1',
       )}
     >
-      {icon && <Icon name={icon} size={20} />}
-      {children}
+      <span className={cn('flex min-w-0 items-center justify-center gap-2.5', spin && 'opacity-0')}>
+        {icon && <Icon name={icon} size={20} />}
+        <span className="min-w-0">{children}</span>
+      </span>
+      {spin && <span className="kc-spinner k-loop absolute" aria-hidden />}
     </Pressable>
   );
 }
 
 export type IconButtonProps = Press & {
   icon: IconName;
+  /** Its accessible name. */
   label: string;
   badge?: number;
   /** No box behind the icon. */
@@ -113,24 +95,32 @@ export type IconButtonProps = Press & {
 };
 
 export function IconButton({ icon, label, badge, plain, disabled, onPress, href }: IconButtonProps) {
+  const press = usePress({ onPress, href, disabled });
+  const count = badge && badge > 0 ? badge : 0;
   return (
     <Pressable
-      onPress={onPress}
+      run={press.run}
       href={href}
       disabled={disabled}
-      feeling="tick"
-      label={badge ? `${label}, ${badge} new` : label}
+      aria-label={count ? `${label}, ${count} new` : label}
+      aria-busy={press.busy || undefined}
       className={cn(
-        'k-press relative flex h-11 w-11 shrink-0 items-center justify-center rounded-icon',
+        'k-press kc-btn relative flex h-11 w-11 shrink-0 items-center justify-center rounded-icon',
         !plain && 'bg-raise',
         disabled ? 'text-mute' : 'text-fg',
       )}
     >
       <Icon name={icon} />
-      {!!badge && (
-        <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-rush px-1 text-xs font-black leading-5 text-ink">
-          {badge > 99 ? '99+' : badge}
-        </span>
+      {count > 0 && (
+        // Keyed by the number, so a new one pops.
+        <motion.span
+          key={count}
+          {...pop()}
+          aria-hidden
+          className="absolute -right-1 -top-1 min-w-5 rounded-full bg-rush px-1 text-xs font-black leading-5 text-ink tabular-nums"
+        >
+          {count > 9 ? '9+' : count}
+        </motion.span>
       )}
     </Pressable>
   );

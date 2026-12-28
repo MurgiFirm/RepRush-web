@@ -37,6 +37,10 @@ m.clear(); const big=JSON.stringify([{id:'a',kind:'logSet',p:'x'.repeat(500)}]);
 assert.equal(A.writeMine(Q,[...A.readMine(Q,[]),{id:'b',p:'y'.repeat(900)}]),false); assert.equal(A.readMine(Q,[]).length,2); assert(ev.includes('reprush:storage-full')); limit=Infinity;
 // 10 other tab
 on({key:'reprush_account_v1',newValue:'9'}); assert.equal(reloads,1); m.set('reprush_token',tok(9)); assert.equal(A.account(),'7'); assert(!A.canSend());
+// 12 one name per write (offline/core.ts): only its owner sees it, a log out keeps waiting and refused ones and clears the rest
+m.clear(); m.set('reprush_token',tok(7)); A=await load(); A.writeMine('reprush_op_v2/a',op('a')); A.writeMine('reprush_refused_v1/b',{at:1}); A.writeMine('reprush_ranks_v1',{x:1});
+A.leaveAccount(); A.setToken(tok(17)); assert.deepEqual(A.namesMine('reprush_op_v2/'),[]); A.setToken(tok(7)); assert.deepEqual([A.namesMine('reprush_op_v2/'),A.namesMine('reprush_refused_v1/')],[['a'],['b']]); assert(!m.has('reprush_ranks_v1:7'));
+A.leaveAccount(true); assert(![...m.keys()].some(k=>k.endsWith(':7')));
 // 11 storage blocked
 Object.defineProperty(window,'localStorage',{get(){throw Error('SecurityError')}}); A=await load(); A.setToken(tok(7)); assert(A.canSend()); A.writeMine(Q,[1]); assert.deepEqual(A.readMine(Q,[]),[1]);
 console.log('accounts ok');

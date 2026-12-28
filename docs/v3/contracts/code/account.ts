@@ -17,6 +17,8 @@ const WORKOUT_KEYS = [
   'reprush_outbox_v1', 'reprush_session_cache_v1', 'reprush_id_map_v1', 'reprush_active_session_v1',
   'reprush_rest_v1', 'reprush_working_copy_v1',
 ];
+/** One storage name per waiting or refused write, see `offline/core.ts`. Kept the same way. */
+const WORKOUT_PREFIXES = ['reprush_op_v2/', 'reprush_refused_v1/'];
 /** Names that older versions stored without an account. The first four can hold an unsent workout. */
 const OLD_KEYS = [...WORKOUT_KEYS.slice(0, 5), 'reprush_user_v1', 'reprush_calc_history_v1', 'reprush_tracker_settings_v1'];
 /** Old copies of server answers: nobody can say whose they are, and they load again. */
@@ -138,10 +140,13 @@ export function leaveAccount(everything = false) {
 }
 
 function tidy(id: string, everything = false) {
-  const unsent = JSON.parse(get(`${WORKOUT_KEYS[0]}:${id}`) || '[]').length > 0;
-  const running = get(`${WORKOUT_KEYS[3]}:${id}`) !== null;
-  const keep = !everything && (unsent || running) ? WORKOUT_KEYS : [];
-  for (const key of names()) if (key.endsWith(`:${id}`) && !keep.includes(key.slice(0, -id.length - 1))) drop(key);
+  const mine = names().filter((k) => k.endsWith(`:${id}`)).map((k) => k.slice(0, -id.length - 1));
+  const isWrite = (name: string) => WORKOUT_PREFIXES.some((p) => name.startsWith(p));
+  // The old one-array queue counts until `offline/core.ts` has split it. A list that cannot be read is kept too.
+  const old = get(`${WORKOUT_KEYS[0]}:${id}`);
+  const unsent = mine.some(isWrite) || (old !== null && old !== '[]');
+  const keep = !everything && (unsent || mine.includes(WORKOUT_KEYS[3]));
+  for (const name of mine) if (!keep || !(isWrite(name) || WORKOUT_KEYS.includes(name))) drop(`${name}:${id}`);
 }
 
 /** The service worker files answers by URL, not by person, so they go whenever the person changes. */
@@ -163,6 +168,12 @@ export function writeMine(name: string, value: unknown): boolean {
   return put(key, JSON.stringify(value));
 }
 export function dropMine(name: string) { const key = accountKey(name); if (key) drop(key); }
+/** What this account has stored under names that start with `prefix`, with the prefix cut off. In no order. */
+export function namesMine(prefix: string): string[] {
+  const end = accountKey('');
+  if (!end) return [];
+  return names().filter((k) => k.startsWith(prefix) && k.endsWith(end)).map((k) => k.slice(prefix.length, -end.length));
+}
 
 // ─── What an older version left behind ───────────────────────────────────────
 

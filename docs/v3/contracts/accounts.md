@@ -2,7 +2,7 @@
 
 Whose queue, cache and drafts are whose. Squad A owns it. B owns the queue entry shape and the flush rules (`workout.md`, "Core changes"); the two sets of edits below touch different lines and go in together.
 
-**Code, ready to copy:** `contracts/code/account.ts` → `frontend/src/lib/account.ts`. `contracts/code/account-store.mjs` → `tools/checks/account-store.mjs`. The check passes today: 11 drills, including a full phone, blocked storage, a rollback, another tab and an unknown owner.
+**Code, ready to copy:** `contracts/code/account.ts` → `frontend/src/lib/account.ts`. `contracts/code/account-store.mjs` → `tools/checks/account-store.mjs`. The check passes today: 12 drills, including a full phone, blocked storage, a rollback, another tab and an unknown owner.
 
 ## The rule
 
@@ -21,9 +21,9 @@ Two facts, kept apart. The **account** is whose data this page reads and writes.
 
 ## Names
 
-Stored as `<name>:<account id>`. Shapes do not change. `reprush_outbox_v1`, `reprush_session_cache_v1`, `reprush_id_map_v1`, `reprush_active_session_v1`, `reprush_rest_v1`, `reprush_user_v1` (the cached `/auth/me`), `reprush_calc_history_v1`, `reprush_tracker_settings_v1`, `reprush_working_copy_v1` (B's saved live workout: B may rename it, then change `WORKOUT_KEYS` too), and `reprush_load_v1/<key>` for `useLoad`. Per phone, no account: token, account, theme, referral code, exercise catalog.
+Stored as `<name>:<account id>`. Shapes do not change. `reprush_op_v2/<op id>` and `reprush_refused_v1/<op id>` (B's queue, one name per write), `reprush_outbox_v1` (the queue before v3, split up by `core.ts`), `reprush_session_cache_v1`, `reprush_id_map_v1`, `reprush_active_session_v1`, `reprush_rest_v1`, `reprush_user_v1` (the cached `/auth/me`), `reprush_calc_history_v1`, `reprush_tracker_settings_v1`, `reprush_working_copy_v1` (B's saved live workout: B may rename it, then change `WORKOUT_KEYS` too), and `reprush_load_v1/<key>` for `useLoad`. Per phone, no account: token, account, theme, referral code, exercise catalog.
 
-**Everyone:** store private things with `readMine(name, fallback)`, `writeMine(name, value)` and `dropMine(name)` from `@/lib/account`. Never `localStorage` directly. After a wait, check `sameAccount()` before storing.
+**Everyone:** store private things with `readMine(name, fallback)`, `writeMine(name, value)` and `dropMine(name)` from `@/lib/account`. `namesMine(prefix)` lists what is stored under a prefix. Never `localStorage` directly. After a wait, check `sameAccount()` before storing.
 
 ## Old un-named keys
 
@@ -34,53 +34,27 @@ Stored as `<name>:<account id>`. Shapes do not change. `reprush_outbox_v1`, `rep
 
 `writeMine` keeps what does not fit in memory, returns `false` and fires `STORAGE_FULL`, so nothing is dropped while the app is open. The shell shows the warning (case 14, 104).
 
-## Edits to `lib/offline/core.ts`
+## `lib/offline/core.ts`
 
-```ts
-// 1. New import. Delete `canStore`, `read` and `write`; QUEUE_KEY and MAP_KEY stay as they are.
-import { canSend, readMine, sameAccount, writeMine } from '../account';
-export const read = readMine;
-export const write = writeMine;
-
-// 2. In flushOutbox, straight after the navigator.onLine line:
-  if (!canSend()) return { synced: 0, failed: getQueue().length };
-  const same = sameAccount();
-
-// 3. First line inside `while (true)`, before the queue is read:
-      if (!same() || !canSend()) { blocked = true; break; }
-
-// 4. Straight after `await handler.send(op);`, and again as the first line of its `catch`.
-//    The entry stays in its owner's queue; its id makes sending it again harmless.
-        if (!same()) return { synced, failed: 0 };
-
-// 5. The follow-up loop:
-  for (const run of Array.from(followUps.values())) {
-    if (!same()) break;
-    …unchanged
-```
-
-Edit 3 also covers a login that expires half way: B's rule keeps the entry that got the 401, `expireToken()` has run, and the loop stops.
+Squad B's `code/offline-core.ts` already has the account rules in it and is the merged file: use it as it stands. What each line does for accounts is in `code/offline-core-accounts.patch.md`. `offline/workout.ts` comes from `code/offline-workout.ts`, also complete.
 
 ## Edits to the files around it
 
 ```ts
-// lib/offline/workout.ts — import { sameAccount } from '../account'
-// registerOp('startSession'): the server's answer must not land in someone else's id map.
-    const same = sameAccount();
-    const res = await workoutsApi.startSession(…);
-    if (!same()) throw new Error('account changed while sending');   // no response, so core keeps it
-// refresh().run:
-      const same = sameAccount();
-      const fresh = await workoutsApi.getSession(sid);
-      if (same() && fresh?.data) cacheSession(sid, fresh.data);
-
-// lib/active-session.ts — import { accountKey, dropMine, readMine, writeMine } from './account'
+// lib/active-session.ts — import { dropMine, readMine, writeMine } from './account'
 export const getActiveSession = (): ActiveSession | null => readMine<ActiveSession | null>(KEY, null);
 export function setActiveSession(s: ActiveSession | null) {
   if (typeof window === 'undefined') return;
   if (s) writeMine(KEY, s); else dropMine(KEY);
   window.dispatchEvent(new Event(EVENT));
 }
+
+// lib/offline/social.ts — import removeOps in place of getQueue and setQueue
+  removeOps<ReactOp>((op) => op.kind === 'react' && op.sessionId === sessionId);
+
+// lib/offline/index.ts — the core line becomes
+export { dropRefused, flushOutbox, getRefused, pendingCount, resolveSessionId, retryRefused, startAutoSync, subscribe, syncState } from './core';
+export type { RefusedOp } from './core';
 
 // lib/token.ts — whole file. Every way of logging in already calls setToken.
 /** Kept so old imports work. The code and the reasons are in `account.ts`. */

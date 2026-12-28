@@ -7,9 +7,11 @@
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import * as Haptics from 'expo-haptics';
 import { art } from './art';
+import { Bump, Burst, Pop } from './motion';
 import { tier, useTheme } from './theme';
-import { Art, Avatar, Bar, Btn, Card, Chips, Flame, Glyph, Head, Icon, IconBox, IconName, ListRow, Plate, Press, Row, Say, Scroll, Segmented, Sep, Spark, T, Toggle, TopBar } from './ui';
+import { Art, Avatar, Bar, Btn, Card, Chips, Flame, Gauge, Glyph, Grow, Head, Icon, IconBox, IconName, ListRow, Num, Plate, Press, Row, Say, Scroll, Segmented, Sep, Spark, T, Toggle, TopBar } from './ui';
 
 export type Go = (to: 'home' | 'train' | 'ranks' | 'friends' | 'profile' | 'workout') => void;
 export type Soon = (what: string) => void;
@@ -58,7 +60,7 @@ export function Home({ go, soon }: P) {
             <View style={{ alignItems: 'center' }}>
               <View style={{ width: 22, height: 8, backgroundColor: c.fire, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
               <View style={{ width: 54, height: 150, borderRadius: 14, borderWidth: 4, borderColor: c.fire, padding: 5, justifyContent: 'flex-end' }}>
-                <View style={{ height: 104, borderRadius: 7, backgroundColor: c.fire }} />
+                <Grow h={104} delay={200} style={{ borderRadius: 7, backgroundColor: c.fire }} />
               </View>
             </View>
             <Duo a="body-tiredFront" b="body-tiredBack" h={210} />
@@ -73,11 +75,8 @@ export function Home({ go, soon }: P) {
           <Head title="Bench 100 kg" action="All goals" onAction={() => soon('Goals')} />
           <Row gap={16}>
             <View style={{ alignItems: 'center' }}>
-              <Svg width={120} height={67} viewBox="0 0 120 67" fill="none">
-                <Path d="M12 60A48 48 0 0 1 108 60" stroke={c.raise} strokeWidth={13} strokeLinecap="round" />
-                <Path d="M12 60A48 48 0 0 1 96.9 29.4" stroke={c.rush} strokeWidth={13} strokeLinecap="round" />
-              </Svg>
-              <T v="d2" style={{ marginTop: -18 }}>78%</T>
+              <Gauge v={78} />
+              <Num v="d2" to={78} f={(n) => `${Math.round(n)}%`} style={{ marginTop: -18 }} />
             </View>
             <View style={{ gap: 4 }}><T v="s" color={c.mute}>Estimated max</T><T v="d3">96 kg</T><T v="s" color={c.mute}>19 days left</T></View>
           </Row>
@@ -86,9 +85,9 @@ export function Home({ go, soon }: P) {
         <Card>
           <Head title="Last 14 workouts" action="Stats" onAction={() => soon('Statistics')} />
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-            <View><T v="d1">48.2 t</T><T v="sBold" color={c.doneText}>Up 12%</T></View>
+            <View><Num v="d1" to={48.2} f={(n) => `${n.toFixed(1)} t`} /><T v="sBold" color={c.doneText}>Up 12%</T></View>
             <View style={{ width: 170, height: 72, flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
-              {bars.map((v, i) => <View key={i} style={{ flex: 1, height: (v / 100) * 72, borderRadius: 4, backgroundColor: i === bars.length - 1 ? c.rush : c.mute }} />)}
+              {bars.map((v, i) => <Grow key={i} h={(v / 100) * 72} delay={150 + i * 30} style={{ flex: 1, borderRadius: 4, backgroundColor: i === bars.length - 1 ? c.rush : c.mute }} />)}
             </View>
           </Row>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -166,16 +165,16 @@ export function Ranks({ go, soon }: P) {
     <>
       <TopBar icon="help" onIcon={() => soon('How ranks work')} onMe={() => go('profile')} />
       <View style={{ paddingHorizontal: 20, paddingBottom: 4 }}><Segmented items={['You', 'Body', 'League', 'Lifts', 'Stats']} on={tab} onPick={(i) => (i < 3 ? setTab(i) : soon(i === 3 ? 'Ranked lifts' : 'Rank stats'))} /></View>
-      <Scroll>
+      <Scroll k={tab}>
         {tab === 0 && (
           <>
             <View style={{ backgroundColor: tier.Gold, borderRadius: 22, paddingVertical: 24, paddingHorizontal: 20, alignItems: 'center', gap: 12 }}>
               <T v="black" color={c.ink}>Your Bodyrank</T>
-              <Plate rank="Gold2" s={170} />
+              <Pop from={0.4} turn={-35} delay={100}><Plate rank="Gold2" s={170} /></Pop>
               <T v="d1" color={c.ink} style={{ fontSize: 44, lineHeight: 56 }}>Gold II</T>
               <T v="bold" color={c.ink}>Stronger than 52% of lifters</T>
               <Row style={{ width: 290 }}>
-                <T v="sBlack" color={c.ink}>71 LP</T>
+                <Num v="sBlack" color={c.ink} to={71} f={(n) => `${Math.round(n)} LP`} />
                 <View style={{ flex: 1 }}><Bar v={71} color={c.ink} track="#B8921F" /></View>
                 <T v="sBlack" color={c.ink}>Gold III</T>
               </Row>
@@ -183,7 +182,7 @@ export function Ranks({ go, soon }: P) {
             <Say pose="clipboard" text="Your calves are holding you back. Someone had to say it." />
             <Card>
               <Head title="Placement lifts" action="7 of 10" />
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{placed.map((p, i) => <Plate key={i} rank={p} s={54} />)}</View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{placed.map((p, i) => <Pop key={i} delay={250 + i * 45}><Plate rank={p} s={54} /></Pop>)}</View>
               <Btn label="Rank another lift" onPress={() => soon('The rank calculator')} />
             </Card>
             <Card gap={20}>
@@ -244,6 +243,7 @@ export function Ranks({ go, soon }: P) {
 function Post({ a, bg, name, rank, when, cap, stats, body, fires, photo, soon }: { a: keyof typeof art; bg: string; name: string; rank: string; when: string; cap: string; stats: string[][]; body: keyof typeof art; fires: number; photo?: boolean; soon: Soon }) {
   const { c } = useTheme();
   const [mine, setMine] = useState(false);
+  const react = () => { setMine(!mine); if (!mine) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); };
   return (
     <Card>
       <Row>
@@ -258,8 +258,9 @@ function Post({ a, bg, name, rank, when, cap, stats, body, fires, photo, soon }:
         <Art n={body} h={124} />
       </Row>
       <Row gap={8}>
-        <Press onPress={() => setMine(!mine)} label="Fire" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, borderRadius: 20, borderWidth: 2, paddingHorizontal: 14, borderColor: mine ? c.text : c.line, backgroundColor: mine ? c.text : 'transparent' }}>
-          <Flame s={18} /><T v="sBold" color={mine ? c.bg : c.text}>{fires + (mine ? 1 : 0)}</T>
+        <Press quiet onPress={react} label="Fire" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, borderRadius: 20, borderWidth: 2, paddingHorizontal: 14, borderColor: mine ? c.text : c.line, backgroundColor: mine ? c.text : 'transparent' }}>
+          <View><Bump value={mine} by={1.6}><Flame s={18} /></Bump>{mine ? <Burst color={c.fire} reach={26} /> : null}</View>
+          <Bump value={mine}><T v="sBold" color={mine ? c.bg : c.text}>{fires + (mine ? 1 : 0)}</T></Bump>
         </Press>
         {photo ? (
           <Press onPress={() => soon('Muscle reactions')} label="Strong" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, borderRadius: 20, borderWidth: 2, borderColor: c.line, paddingHorizontal: 14 }}>
@@ -285,7 +286,7 @@ export function Friends({ go, soon }: P) {
     <>
       <TopBar icon="help" onIcon={() => soon('Help')} onMe={() => go('profile')} />
       <View style={{ paddingHorizontal: 20, paddingBottom: 4 }}><Segmented items={['Feed', 'Friends', 'Boards', 'Invites']} on={tab} onPick={(i) => (i < 2 ? setTab(i) : soon(i === 2 ? 'Leaderboards' : 'Invites'))} /></View>
-      <Scroll>
+      <Scroll k={tab}>
         {tab === 0 ? (
           <>
             <Chips items={['Friends', 'Discovery']} on={0} onPick={(i) => i && soon('Discovery')} />
@@ -330,7 +331,7 @@ export function Profile({ soon }: P) {
           {grid.map(([t, i]) => (
             <View key={t} style={{ width: '25%', alignItems: 'center' }}>
               <Press onPress={() => soon(t)} style={{ alignItems: 'center', gap: 6 }}>
-                <View style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: c.surface, borderWidth: 2, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}><Icon n={i} s={26} /></View>
+                <Pop delay={120 + grid.findIndex((g) => g[0] === t) * 35} from={0.8}><View style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: c.surface, borderWidth: 2, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}><Icon n={i} s={26} /></View></Pop>
                 <T v="xs">{t}</T>
               </Press>
             </View>

@@ -35,6 +35,7 @@ import { authApi } from '@/lib/api';
 import { setToken } from '@/lib/token';
 import { Button } from '@/components/ui/button';
 import { clerkEnabled } from '@/components/auth/clerk-gate';
+import { DevLogin } from '@/components/auth/dev-login';
 import {
   AuthError,
   AuthScreen,
@@ -278,6 +279,9 @@ function ClerkSignIn() {
         </>
       )}
       <p className="pt-1 text-center text-[10px] text-muted-foreground/60">Secured by Clerk</p>
+      {/* Also here, so turning Clerk on locally does not lose the shortcut.
+          Renders nothing outside a development build. */}
+      <DevLogin />
     </AuthScreen>
   );
 }
@@ -332,6 +336,8 @@ function PasswordOnly() {
       <Button variant="chunky" size="cta" disabled={busy || !email || !password} onClick={submit}>
         {busy ? 'Signing in…' : 'Sign in'}
       </Button>
+      {/* Renders nothing outside a development build. */}
+      <DevLogin />
     </AuthScreen>
   );
 }

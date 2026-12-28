@@ -164,9 +164,20 @@ After signup, a coach-mark tour highlights each of the 6 bottom tabs in turn.
 
 ## 4. Home tab
 
-Three sub-tabs: **For You** · **Friends** · **Discovery**.
+**One screen, no sub-tabs.** This section originally specified three — **For You** · **Friends** ·
+**Discovery** — and the two feeds have moved to the Friends tab (§8). Amended 2026-12-02.
 
-### For You (default)
+Why: "Friends" ended up naming three things, two of them reachable from this screen — the dock
+tab (the friend list), a sub-tab here (a post feed), and a sub-tab inside the dock tab. Alongside
+it, the **Discover** section below held a tile called **Social Feeds** that switched to a sibling
+sub-tab called **Discovery**. Four names for two concepts, one of them circular.
+
+Underneath the naming was the structure: Home was doing two unrelated jobs. Training content and
+other people's posts are not peers, and making them peers cost a third navigation layer on the
+app's entry screen — twelve navigation targets before a pixel of content at 375px. Home answers
+*what do I do today and how am I doing*; everyone else lives in §8.
+
+### The screen (was: For You)
 Vertically stacked sections:
 
 1. **Getting Started** — a horizontally scrolling row of onboarding-challenge cards, each fully
@@ -199,13 +210,7 @@ Vertically stacked sections:
    (`Stable Weight`), `→` through to the chart, `+` to log, and a mini dot plot.
 6. **Discover** — 2×2 tile grid: Leaderboards, Social Feeds, Streak Calendar, Rank Calculator.
 
-### Friends
-Chronological feed of friends' workout posts. Each post: avatar + name + rank chip + time, optional
-photo, caption, a stat strip (duration / volume / PRs), the muscles trained rendered as a mini
-Bodygraph, reaction row (emoji reactions, not just likes), comment count.
-
-### Discovery
-Public feed, same post cards, two layouts (single big column or two-up grid — user preference).
+*(The Friends and Discovery feeds that were specified here are now §8's Feed tab.)*
 
 ---
 
@@ -388,6 +393,19 @@ tombstone rather than renumbered away, because comments across the codebase cite
 
 ## 8. Friends tab
 
+Four sub-tabs: **Feed** (default) · **Friends** · **Boards** · **Invites**. Labels are short
+because `TabBarLinks` only switches to a scrolling rail past four tabs; at exactly four they share
+equal columns and `Leaderboards` does not fit a 375px phone.
+
+- **Feed** — the two feeds moved from §4, as one tab with a scope toggle (`Friends` / `Discovery`)
+  rather than two tabs, since they differ only in whose posts they show. The toggle uses the same
+  word the finish flow's privacy picker does (§5.3), so one audience has one name.
+  Chronological workout posts. Each post: avatar + name + rank chip + time, optional photo,
+  caption, a stat strip (duration / volume / PRs), the muscles trained as a mini Bodygraph,
+  reaction row (emoji reactions, not just likes), comment count. Discovery additionally offers two
+  layouts (single big column or two-up grid — user preference).
+  Switching scope must remount the feed: it guards its first fetch with a ref, so changing the
+  prop alone leaves the previous scope's posts on screen.
 - Header: `LEADERBOARDS` banner button; `add friend` icon top-right.
 - Empty state: "Working out is better with friends!" + a referral upsell card + `+ ADD FRIEND`.
 - Add Friends sheet: `Invite Your Friends` (share link), `Search` (by username), `Referral Code`.

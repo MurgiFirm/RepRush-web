@@ -66,3 +66,20 @@ coverage/
 .turbo
 *.tsbuildinfo
 backend/uploads/
+
+# The round-3 design source lives in folders named `build/`, which the rule
+# above would skip. It is source, not output: the app's look is generated from it.
+!docs/brand-anime/round-3/build/
+!docs/brand-anime/round-3/logo/options/build/
+docs/brand-anime/round-3/build/tmp/
+
+# PWA files `next build` writes with a new random name every time. Tracking
+# them made every build a diff; the deploy script builds, so it makes its own.
+frontend/public/sw.js
+frontend/public/sw.js.map
+frontend/public/workbox-*.js
+frontend/public/worker-*.js
+frontend/public/fallback-*.js
+
+# Robot output: screenshots and reports.
+tools/robot/out/

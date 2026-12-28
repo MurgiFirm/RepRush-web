@@ -1,0 +1,202 @@
+# id|squad|kind|where|backend|data and rules
+# kind: P page, S sheet over the page, M full-screen moment, T state of another page, D dialog
+# backend: ok exists, chg exists but must change, new must be built, - none needed
+welcome|C|P|/welcome|-|Signed-in people never see it; they go to /home
+login|C|P|/login|ok|auth/clerk, auth/login. Facebook button joins Google (both are live today)
+forgot|C|P|/login?reset|ok|Clerk email code
+sent|C|P|/login?reset=code|ok|Becomes "enter the 6-digit code": Clerk sends a code, not a link
+newpass|C|P|/login?reset=new|ok|Clerk reset; signs in on success
+invited|C|P|/invite/[token]|ok|auth/activate. Expired and used tokens get their own message
+climb|C|P|/welcome?slide=1|-|Swipe or Next
+whole|C|P|/welcome?slide=2|-|Uses the new anatomy model
+plan|C|P|/welcome?slide=3|-|
+allin|C|P|/welcome?slide=4|-|Ends at Sign up, not at Meet Rep (decision 3)
+meet|C|P|/welcome?setup=meet|-|First screen after the account exists
+name|C|P|/welcome?setup=name|ok|PATCH profile. Prefilled from Google when known
+exp|C|P|/welcome?setup=exp|ok|PATCH profile.experience
+goal|C|P|/welcome?setup=goal|ok|PATCH profile.goal
+commit|C|P|/welcome?setup=commit|-|Hold 1.2 s. Keyboard: hold Space or press Enter twice
+sex|C|P|/welcome?setup=sex|chg|"Average of both" is new: blended standards column in ranks/standards.ts
+height|C|P|/welcome?setup=height|ok|profile.heightCm, stored metric
+weight|C|P|/welcome?setup=weight|chg|Creates the first body-weight entry through the single write path (RR-005)
+age|C|P|/welcome?setup=age|ok|profile.birthDate. Under the minimum age stops here kindly
+aboutyou|C|P|/welcome?setup=aboutyou|-|
+avatar|C|P|/welcome?setup=avatar|ok|profile.avatarId
+gotlifter|C|M|/welcome?setup=gotlifter|-|
+mind|C|P|/welcome?setup=mind|ok|Skippable
+limits|C|P|/welcome?setup=limits|ok|profile.limitations. "Nothing" clears the others
+energy|C|P|/welcome?setup=energy|ok|Skippable
+quote|C|P|/welcome?setup=quote|-|
+systems|C|M|/welcome?setup=systems|-|
+path|C|M|/welcome?setup=path|-|
+hasplan|C|P|/welcome?setup=hasplan|ok|Yes leads to New routine after setup
+where|C|P|/welcome?setup=where|ok|Presets the equipment answer
+equip|C|P|/welcome?setup=equip|ok|8 real equipment types, not 97 (decision 6)
+firstlift|C|P|/ranks/first|ok|Moves out of setup to the Ranks tab, optional (decision 3)
+reveal|C|M|/ranks/first/result|ok|ranks/record. Rays, one haptic, one sound
+building|C|P|/welcome?setup=building|ok|Saves every answer. Retry button if the save fails
+explain|C|P|/welcome?setup=explain|-|
+streakintro|C|P|/welcome?setup=streak|-|
+signup|C|P|/sign-up|ok|auth/register. Moves to straight after the slides (decision 3)
+firstmedal|C|M|/welcome?setup=medal|ok|gamification/claim
+hello|C|M|/welcome?setup=hello|-|
+tour|C|D|/home?tour|-|Spotlights the 5 real tabs; never shown twice, on any device
+builder|B|P|/workout|ok|workouts/generate. Keeps edits if you leave and come back
+picker|B|S|over builder, session, routine editor|ok|exercises/catalog. Must not unmount the session
+swap|B|S|over builder, session|ok|Match score uses muscle, equipment, limits
+session|B|P|/workout/session/[id]|chg|Outbox only. Needs the saved working copy (RR-001)
+keypad|B|S|docked in session|ok|Custom pad: digits, dot, delete, step up, step down, copy last, plates, next, system keyboard
+resting|B|T|session|ok|Rest stored as an end time, never a counter
+tracker|B|S|over builder, session|ok|preferences blob
+finish|B|P|/workout/finish/[id]|chg|Add photo is removed for launch (decision 7)
+confirm|B|D|over finish|ok|Queues completeSession once; double tap is ignored
+summary|B|M|/workout/summary/[id]?step=1|ok|sessions/:id/summary. Works from cache when offline
+recap|B|M|/workout/summary/[id]?step=2|ok|Skipped when no lift is ranked
+rankup|B|M|/workout/summary/[id]?step=3|ok|One per new rank, max 3, then "and 4 more"
+streakwin|B|M|/workout/summary/[id]?step=4|ok|Skipped on a second workout the same day
+progression|B|M|/workout/summary/[id]?step=5|ok|XP lines add up to the total shown
+medalwin|B|M|/workout/summary/[id]?step=6|ok|Only if a medal landed
+levelup|B|M|/workout/summary/[id]?step=7|ok|Only if a level landed
+home|D|P|/home|ok|home/summary, one request
+firsthome|D|T|/home|ok|Account with no finished workout
+inbox|E|P|/notifications|new|GET notifications, derived; users.notificationsSeenAt
+welcomequest|D|P|/home/welcome-quest|ok|gamification/me
+firstweek|D|P|/home/first-week|ok|gamification/me
+restday|D|T|/home|ok|Home when recovery or the plan says rest
+resume|D|T|/home|chg|Any unfinished session, from this phone or the server
+goals|D|P|/goals|chg|goals list plus projection
+newgoal|D|S|over goals|ok|
+setgoal|D|P|/goals/new/strength|chg|Needs target date and reps
+ranks|D|P|/ranks|ok|ranks/me
+bodymap|D|P|/ranks?tab=body|ok|ranks/bodygraph. New anatomy model, 21 muscles
+muscle|D|S|over body map|ok|
+league|D|P|/ranks?tab=league|ok|ranks/leagues. Zones shrink in small leagues
+gallery|D|P|/ranks?tab=lifts|ok|ranks/exercises
+calc|D|P|/ranks/calculator|ok|ranks/calculate
+calcresult|D|M|/ranks/calculator/result|ok|Saving is ranks/record
+calchistory|D|P|/ranks/calculator/history|-|Last 20 checks, kept on the phone
+analysis|D|P|/ranks?tab=stats|ok|
+feed|E|P|/friends|ok|social/feed friends
+discover|E|P|/friends?feed=discovery|chg|Leaves out blocked people both ways
+post|E|P|/friends/post/[id]|ok|social/posts/:id. Deleted or hidden post has its own message
+nofriends|E|T|/friends|ok|
+friends|E|P|/friends?tab=list|chg|"Training now" only for friends, and can be switched off
+public|E|P|/u/[username]|chg|Friend, stranger, private, blocked, self and signed-out versions
+addfriend|E|P|/friends/add|ok|
+boards|E|P|/friends?tab=boards|ok|social/leaderboard. No country tab (decision 8)
+invites|E|P|/friends?tab=invites|ok|social/referral
+profile|E|P|/profile|ok|profile/me
+editprofile|E|P|/profile/edit|ok|Unsaved changes ask before leaving
+crop|E|S|over edit profile|ok|users/profile/image. Compressed on the phone first
+layout|E|P|/profile/layout|ok|Drag, plus Move up and Move down for keyboards
+calendar|E|P|/profile/calendar|ok|workouts/heatmap
+quests|E|P|/profile/quests|ok|Countdowns in the person's own time zone
+claimed|E|M|over quests, invites|ok|gamification/claim; paying twice is impossible
+medals|E|P|/profile/medals|ok|
+store|E|P|/profile/store|chg|Sells the new themes; old purchases are honoured (decision 5)
+health|D|P|/profile/health|chg|Single body-weight path (RR-005)
+logweight|D|S|over health, home|chg|Backdated entries do not change today's weight
+routines|B|P|/profile/routines|ok|
+newroutine|B|P|/profile/routines/new|ok|
+stats|E|P|/profile/stats|ok|profile/statistics
+settings|A|P|/settings|ok|Admin row only for admins
+themes|A|P|/settings/theme|ok|Ink, Chalk, Match my phone, plus owned themes
+notif|A|P|/settings/notifications|chg|Each switch must be read by the sender
+offline|A|P|/offline|-|Service worker fallback
+lost|D|M|over home, once|chg|Shown once per lost streak, across devices
+freeze|D|M|over home, once|chg|Shown once per freeze spent
+oops|A|P|error.tsx, global-error.tsx|-|Try again, then Home if it fails twice
+emptylog|E|T|/profile/history|-|
+chooser|B|S|over builder|ok|
+programs|B|P|/workout/programs|ok|profile/routine-packages
+program|B|P|/workout/programs/[id]|ok|Adding twice asks first
+filters|B|S|over builder|ok|
+myequip|B|P|/workout/equipment|ok|Same 8 types as setup
+howto|B|S|over session, picker, routine|ok|exercises/catalog/:id. Text and photos first (RR-006)
+createex|B|S|over picker|ok|profile/exercises. Duplicate names are caught
+exmenu|B|S|over session|-|
+restedit|B|S|over session, filters|ok|
+reorder|B|S|over session|-|Drag, plus Move up and Move down
+exnote|B|S|over session|new|One note per person per exercise
+platecalc|B|S|over keypad|ok|Real kg plates or real lb plates, never converted
+howtolog|B|S|over keypad, help|-|
+docked|B|T|every tab while resting|ok|Page bottom padding grows by the bar's height (RR-002)
+leave|B|D|over session|ok|Binning deletes queued sets too
+nosets|B|D|over session|ok|
+tag|B|S|over finish|new|session_tags. Friends only; tagged people can remove themselves
+took|B|S|over finish|ok|supplements
+privacy|B|S|over finish, my post|chg|Hide my bodyweight needs a column. Starts on Friends
+sharecard|B|P|/share/[kind]/[id]|-|Picture drawn on the phone; Web Share, else download
+nogoals|D|T|/goals|-|
+bwgoal|D|P|/goals/new/bodyweight|chg|Direction can be up or down
+habitgoal|D|P|/goals/new/consistency|new|New goal type
+goaldone|D|M|over home or summary, once|chg|
+pastgoals|D|P|/goals/past|chg|achieved, missed, removed
+placing|D|T|/ranks|ok|Fewer than 10 ranked lifts
+liftrank|D|P|/ranks/lift/[id]|ok|ranks/exercise/:id
+rankhelp|D|S|over any rank screen|-|
+slipping|D|S|over home, ranks|chg|Once per muscle per slip
+promoted|D|M|over ranks, once a week|chg|Last week against this week
+relegated|D|M|over ranks, once a week|chg|
+finduser|E|P|/friends/add?q=|chg|Hides blocked people. Waits 300 ms between searches
+nouser|E|T|/friends/add?q=|ok|
+requested|E|P|/friends/requests|ok|
+claimcode|E|S|over invites|ok|Own code, used code, unknown code all explained
+shareprof|E|P|/profile/share|ok|QR code
+reacted|E|S|over post|ok|
+mypost|E|S|over my post|chg|Deleting the post never deletes the workout
+friendmenu|E|S|over a friend's profile|chg|Gains Block and Report
+gotroutine|E|M|from notification|new|Sent routine; adding it makes your own copy
+inventory|E|P|/profile/inventory|ok|
+titles|E|P|/profile/titles|ok|Locked ones say how to unlock
+buy|E|S|over store|ok|Server re-checks the balance
+bought|E|M|over store|ok|
+poor|E|S|over store|-|
+medal|E|S|over medals|ok|3 display slots; full slots ask which to replace
+levels|E|P|/profile/levels|ok|
+reactions|E|P|/profile/reactions|ok|social/reactions/mine
+lifts|E|P|/profile/lifts|ok|
+liftprogress|E|P|/profile/lifts/[id]|ok|workouts/progress/:id
+history|E|P|/profile/history|ok|workouts/sessions/history (RR-003)
+pastworkout|E|P|/profile/history/[id]|chg|Gains Edit: change, add and remove sets (RR-003)
+deletework|E|D|over a past workout|chg|Ranks and medals update; claimed rewards stay
+routine|B|P|/profile/routines/[id]|ok|
+editroutine|B|P|/profile/routines/[id]/edit|ok|
+sendroutine|B|S|over routine|chg|To a friend, or by link and QR
+newfolder|B|S|over routines|ok|
+noroutines|B|T|/profile/routines|-|
+addmeasure|D|S|over health|ok|
+nomeasure|D|T|/profile/health|-|
+supps|D|P|/profile/health/supplements|ok|supplements and creatine
+addsupp|D|S|over supplements, what you took|ok|
+account|A|P|/settings/account|chg|Clerk connect; Download everything is new
+changepass|A|P|/settings/password|ok|Google-only accounts set a first password instead
+deleteacc|A|P|/settings/delete|new|Asks for sign-in again; deletes Clerk user and every row
+units|A|P|/settings/units|ok|Display only; storage stays metric
+calprefs|A|P|/settings/calendar|ok|
+otherprefs|A|P|/settings/other|ok|Body map man or woman is a new preference
+importdata|A|P|/settings/import|new|CSV: preview, match lifts, import, undo
+feedback|A|P|/settings/feedback|ok|
+thanks|A|M|after feedback|-|
+help|A|P|/settings/help|-|Search runs on the phone
+about|A|P|/settings/about|-|Needs Terms and Privacy pages, credits and licences
+logout|A|D|over settings|chg|Warns if sets are still waiting to send
+install|A|S|once, after the 2nd workout|-|iPhone instructions differ from Android
+pushask|A|S|once, after the 1st workout|ok|Our question first, the browser's question second
+pushoff|A|S|from notification settings|-|Tells you where the browser setting is
+syncing|A|S|on reconnect, over 5 items|ok|Below that, a small line in the top bar
+update|A|S|when a new version waits|-|Never during a workout
+loading|A|T|every page|-|Skeleton in the real layout, after 150 ms
+notfound|A|P|not-found.tsx|-|
+sessionout|A|D|on 401 or 403|ok|Queued sets are kept and sent after login
+admin|A|P|/admin|ok|admin/stats, activity
+members|A|P|/admin/members|ok|admin/users
+plans|A|P|/admin/plans|ok|exercises/plans
+insights|A|P|/admin/insights|ok|admin/compare
+member|A|P|/admin/members/[id]|ok|
+invite|A|P|/admin/invite|ok|
+editplan|A|P|/admin/plans/[id]|ok|
+assign|A|S|over a plan or member|ok|
+removemember|A|D|over a member|ok|Admins cannot remove themselves or the last admin
+reports|A|P|/admin/reports|chg|Feedback, plus reports about people and posts
+report|A|P|/admin/reports/[id]|chg|

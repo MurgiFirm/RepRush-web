@@ -2,6 +2,7 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
+  Index,
   CreateDateColumn,
   ManyToOne,
   JoinColumn,
@@ -9,6 +10,7 @@ import {
 import { GymSession } from './gym-session.entity';
 
 @Entity('workout_sets')
+@Index(['sessionId', 'clientId'], { unique: true })
 export class WorkoutSet {
   @PrimaryGeneratedColumn()
   id: number;
@@ -62,4 +64,12 @@ export class WorkoutSet {
 
   @CreateDateColumn()
   loggedAt: Date;
+
+  /** Id of the row in the plan this set was ticked on. Two phones ticking the same row make one set. Null = logged before v3; addressed as `srv-<id>`. */
+  @Column({ nullable: true })
+  clientId: string;
+
+  /** When the person last changed this set, in ms, by the phone's clock corrected to ours. The newest edit wins. Null = never changed since v3, so any edit wins. */
+  @Column({ type: 'integer', nullable: true })
+  editedAt: number;
 }

@@ -24,6 +24,7 @@ spend(userId, key, price): Promise<'ok' | 'already' | 'poor'>
 - Only a unique-index error means "already"; anything else is thrown.
 - `ponytail:` a crash between the two statements loses that one payment. It is never doubled.
 - Replace all four read-then-write places. Purchase keys are `buy:<cosmetic id>`; packages `buy:package.<id>`.
+- Imported workouts pay nothing: session pay skips rows with `importId` set (`contracts/entities-a.md`).
 - Readers of claims must allow the new rows. Checked: XP adds `xp` (0 here), the quest medal counts `quest:` only, session pay looks at `session:` only.
 
 **Refund.** In `cosmetics.ts`:
@@ -37,7 +38,7 @@ export function refundsDue(cosmetics: string[], claimed: Set<string>): { key: st
 - **Trigger:** the next read. `GET /gamification/me`, `GET /profile/store` and `buy` first call `settleRefunds(userId)`, as session Spark is paid today. No job to run, works for someone who returns next year.
 - **Once:** the key is unique per person for good, so two phones, a retry or a restart pay once.
 - `users.cosmetics` is **not** changed: it is the proof of purchase, and an older version of the app still works with it. `ownedCosmetics()` leaves retired ids out. They are not in `COSMETICS`, so nobody can buy one again to be refunded again.
-- New themes use new ids (`theme.ink`, `theme.chalk`, …). A new id must never equal a retired one; self-check it. The old free ids `theme.dark` and `theme.light` were free: no refund.
+- New themes use new ids (`theme.ink`, `theme.chalk`, …). A new id must never equal a retired one; self-check it. Ids, names and prices are in A's `contracts/settings.md`. `theme.night-gym` also needs level 13: `buy` checks it before `spend` and answers 409 `level_too_low` with `{ level: 13 }`. The old free ids `theme.dark` and `theme.light` were free: no refund.
 - Titles, borders and banners stay owned and usable.
 - Told once, from the same rows: notification type `refund`, id `refund:<day>`, "Your old themes are Spark now", "1,000 Spark back for 2 themes.", to `/profile/store`.
 

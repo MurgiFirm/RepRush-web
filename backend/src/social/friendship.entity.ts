@@ -34,4 +34,11 @@ export class Friendship {
 
   @Column({ nullable: true, type: 'datetime' })
   respondedAt: Date;
+
+  /** "Tell me when they train", one per side. The date is when it was switched on, so older workouts are not announced. Null = off. */
+  @Column({ nullable: true, type: 'datetime' })
+  requesterAlertsAt: Date;
+
+  @Column({ nullable: true, type: 'datetime' })
+  addresseeAlertsAt: Date;
 }

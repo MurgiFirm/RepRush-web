@@ -15,9 +15,10 @@ RepRush looks like a sports manga: near-black ink, warm paper white, one hot red
 | `rush` | #FF3B5C | same | the one main button, progress |
 | `rush-text` | #FF6680 | #C4163A | red words and links |
 | `done` / `done-bg` / `done-text` | #2BC48A / #1C3B33 / #2BC48A | same / #D3F2E5 / #0F7A52 | ticked, saved, up |
-| `fire` / `fire-bg` | #FF8A1F / #3B2A20 | same / #FFE6CC | streaks, warnings |
+| `fire` / `fire-bg` | #FF8A1F / #3B2A20 | same / #FFE6CC | streaks and tired muscles only |
 | `bubble` / `bubble-text` | #F7F3EA / #17151C | the reverse | Rep talking |
 
+- **Red means go, or you:** the main button, your progress, your row on a board.
 - `ink` #17151C and `chalk` #F7F3EA never change. Text on red, fire, green, a tier colour or rays is always `ink`, never white.
 - Tier colours: Bronze #C8794A, Silver #B8C2CC, Gold #F2C438, Platinum #3FD6B0, Diamond #8B8CF7, Champion #EE5CC4, Titan #E33B3B, Olympian #96E3FA. They mean a rank and nothing else, and always come with a shape or a word.
 - Text on its background is at least 4.5 to 1. `rush-text` is for words, `rush` is for fills. On Titan red, use 18 px or larger.
@@ -42,7 +43,7 @@ One `t-d1` or `t-d0` per screen at most. Dela has one weight, so never add bold 
 
 ## Rep, rays and icons
 
-- Rep appears where someone waits, wins, starts or gets stuck. One bubble per screen, two short lines at most. Never on an error that cost someone data, and never a comment on anyone's body.
+- Rep appears where someone waits, wins, starts or gets stuck. One of her per screen, two when it scrolls; one bubble, two short lines at most. She keeps her chalk outline, or her hair disappears on dark. Never on an error that cost someone data, and never a comment on anyone's body.
 - Full poses from 100 px, faces below that, never under 48.
 - Rays belong to wins only: a rank, a medal, a level, a streak. Never on an ordinary screen.
 - Icons are the kit's 24-grid line icons at stroke 2.4. No emoji in buttons, titles or pushes. Emoji are for what people write themselves and for reactions.
@@ -51,11 +52,12 @@ One `t-d1` or `t-d0` per screen at most. Dela has one weight, so never add bold 
 
 | Moment | What moves |
 |---|---|
-| Press | sinks 3 px at once, back in 120 ms |
-| Page | content rises 8 px and fades, 180 ms, items 30 ms apart, first six only |
+| Press | drops 3 px onto its edge, 80 ms |
+| Page | up 10 px and fades in, 220 ms, rows 40 ms apart, first six only |
 | Sheet | up from the bottom, 280 ms, follows the finger |
-| Tick | pops to 1.15 and back, 200 ms |
-| Win | rays turn, the art lands with one bounce, 500 ms |
+| Plate, medal, tick | pops: spring, stiffness 300, damping 24 |
+| Win | rays turn once in 24 s, Rep lands with a squash |
+| Rep lifting | 760 ms at the top, about 110 ms between other poses |
 
 Only `transform` and `opacity` move. Nothing loops except rays, Rep lifting and a live timer. With less motion everything simply appears, and nothing is missing. Haptics: light for a tick, medium for a commit, strong for a rank up only.
 

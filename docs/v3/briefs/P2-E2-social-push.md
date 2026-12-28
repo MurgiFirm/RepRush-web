@@ -31,7 +31,7 @@ Both hours are the person's own once D's time zone helper is in; until then, Dha
 
 ## Prove it
 
-`tools/checks/e-push.mjs`: subscribe a small local web server as the endpoint (the squad copies have VAPID keys) and count what arrives. Comment → one push with the list's exact words. `notifySocial` off → none, and the list still shows it. Blocked → none. Ten reactions → one. Call the 17:00 job by hand for someone with a streak: one push, not two.
+`tools/checks/e-push.mjs`: subscribe a small local web server as the endpoint and count what arrives. `VAPID_*` is empty in every squad copy, so push is off there: start the backend for this check with a throwaway pair from `webpush.generateVAPIDKeys()` in the process environment. Never write it to a `.env` or commit it. web-push only sends over https, so if a local endpoint is refused, count calls at `sendNotification` instead and say so in your report. Comment → one push with the list's exact words. `notifySocial` off → none, and the list still shows it. Blocked → none. Ten reactions → one. Call the 17:00 job by hand for someone with a streak: one push, not two.
 
 ## Not in this piece
 

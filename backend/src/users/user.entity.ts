@@ -106,6 +106,19 @@ export class User {
   @Column({ nullable: true })
   clerkUserId: string;
 
+  /**
+   * When this person last chose a password themselves. Null together with a `clerkUserId` means they
+   * sign in with Google or Facebook and hold a random password they have never seen, so Account
+   * offers "Set a password" instead of asking for the current one. Null without a `clerkUserId`
+   * is an account from before v3, which has always had one.
+   */
+  @Column({ type: 'datetime', nullable: true })
+  passwordSetAt: Date;
+
+  /** When this person last opened Notifications. Null = never. Written by POST /notifications/seen, read by the unread count. */
+  @Column({ nullable: true, type: 'datetime' })
+  notificationsSeenAt: Date;
+
   /** Whose code this account claimed. Set once, never changed. */
   @Column({ nullable: true })
   referredByUserId: number;

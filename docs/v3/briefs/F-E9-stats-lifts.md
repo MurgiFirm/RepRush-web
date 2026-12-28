@@ -20,7 +20,6 @@
 - "Volume" card: the total in `t-d1`, `Bars` 110 from `statsFor().bars`, the last one in `rush`. Compared with the window before: "Up 12%" in `done-text`, "Down 8%" in `mute`, nothing when that one was empty.
 - Four tiles: Workouts, Average time, Sets, Favourite (the lift's short name, two lines at most) → `/profile/lifts/<key>`.
 - "Workouts a week": `Line`. Fewer than 2 weeks: leave it out.
-- "What you train", new: the three muscles with most sets is not in this data, so don't add it.
 - No workout in the window but some before: zeros and "Nothing in these 7 days. Try a longer window." None ever: `emptylog` (F-E8), `BackBar` "Statistics".
 
 ## `lifts`, `/profile/lifts`, parent `/profile`

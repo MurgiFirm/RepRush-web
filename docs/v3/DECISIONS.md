@@ -21,3 +21,11 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 15 | A workout keeps the time zone it began in | Flying home never moves old days |
 | 16 | The theme choice stays on the phone | It must be known before the first paint |
 | 17 | **Owner, 28 December: no backend work until the frontend is complete and its flow is correct** | Changes the order in PLAN.md section 7. Screens run on the backend as it is; anything missing uses sample data from `frontend/src/lib/sample/`, returned by the `lib/api` function |
+| 18 | `user` on the phone means whose data it is, and it outlives the login | An expired login must not hide or lose that person's unsent workout |
+| 19 | Only a 401 ends a login | A 403 means "not allowed to do this one thing" |
+| 20 | Logging out, or a different person logging in, reloads the whole page | The only sure way to leave nothing of the last person in memory |
+| 21 | Preferences the server does not know yet stay on this phone, per account | They work now and move to the server when the backend is built |
+| 22 | Screen addresses come from SCREENS.md | One place to look them up |
+| 23 | `postWorkouts` replaces `autoShare` | One question, "who sees my workouts", instead of two switches that can disagree |
+| 24 | Private people are found only by their full username | A partial match would give away that they exist |
+| 25 | A Spark refund is paid once per theme, on the next read (server, parked) | No one-off script to run, and it cannot pay twice |

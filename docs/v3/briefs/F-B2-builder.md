@@ -2,7 +2,7 @@
 
 Screens: `builder`, `chooser`, `filters`, `myequip`, `tracker`, and the question for an unfinished workout (case 6).
 
-**After:** F-B0, F-B1, kit A6 (`usePrefs`) and the new shell: squad A must have put `AppFrame` in `app/(tabs)/layout.tsx`. **Kit used:** A2 `Button IconButton Chip ChipRow Card Group ListRow SwitchRow SectionHead OptionList`; A3 `Screen TopBar BackBar AppFrame Sheet ask toast Loaded Bone ErrorState useLoad useGo`; A4 `Say Rep useFormat`; D `BodyMap`.
+**After:** F-B0, F-B1, F-D0 and F-E0 (`lib/workout-name.ts`), P1-A6 (`usePrefs`) and the new shell: squad A must have put `AppFrame` in `app/(tabs)/layout.tsx`. **Kit used:** A2 `Button IconButton Chip ChipRow Card Group ListRow SwitchRow SectionHead OptionList`; A3 `Screen TopBar BackBar AppFrame Sheet ask toast Loaded Bone ErrorState useLoad useGo`; A4 `Say Rep useFormat`; D `BodyMap`.
 
 **Goal.** A workout is ready when you open Train, fits your time, level and gym, and can be changed row by row before you start. What you changed is still there when you come back.
 
@@ -27,17 +27,29 @@ The workout being built, saved at every change as `reprush_builder_v1` with `wri
 interface BuilderDraft { v: 1; from: { kind: 'made' } | { kind: 'routine'; id: number; name: string } | { kind: 'empty' }; shape: Shape; plan: LivePlan | null; edited: boolean; madeOn: string /* local day */ }
 interface Shape { durationMin: 30 | 45 | 60 | 90; difficulty: 'beginner' | 'intermediate' | 'advanced'; split: 'auto' | 'push' | 'pull' | 'legs' | 'full' }
 useBuilder(): { draft; loading; error?; build(shape?); openRoutine(id); edit((p: LivePlan) => LivePlan); clear() }
+fillBuilder(w: { title: string; lifts: { exerciseId: string | null; name: string; restSec?: number; sets: { weightKg: number | null; reps: number }[] }[] }): Promise<boolean>
 ```
 
 - `build`: `workoutsApi.generate({ durationMin, difficulty, muscles })`. `split` becomes `muscles`: push = chest, front and side delts, triceps; pull = back group, rear delt, biceps, forearms; legs = legs group; full = quads, hamstrings, glutes, mid_chest, lats, side_delt, abs; auto = left out. Use ids from `lib/muscles.ts`. Equipment is left out: the server takes the person's own.
 - `defaultRest` applies to every lift only once the person has changed it from 120; else the server's own rest per lift stays.
 - `openRoutine(id)`: `fromRoutine(id)`, then compare with the routine from `routinesApi.routines()` and put every missing lift back in its place, with its name, sets and rest from the routine (`useLifts().byId` for muscle and equipment, else empty). `copyLastNumbers` on: planned weights and reps come from the last workout made from that routine, else as given.
 - First visit: a draft from today or one with `edited: true` is shown as it was. Otherwise: the next routine (`nextRoutineId`) when there are routines, else `build()`. An old edited draft shows a quiet line "From Thursday." with **Start fresh**.
+- `fillBuilder` is the way in for others: E's "Do it again" (F-E8) calls it and goes to `/workout`. It asks "Start over?" first when the draft is edited, and gives false on "Keep mine".
 - Always `ensureUids`. All edits through P1-B3's functions, with no ticked sets.
 
 ### `app/(tabs)/workout/page.tsx`
 
 `<Screen title="Train" foot={…}>`. No `TopBar`: the design has its own top row.
+
+**The address**, read once on opening, then cleaned with `replace`. `useSearchParams` sits inside `<Suspense>`.
+
+| `?` | Does |
+|---|---|
+| `routine=<id>` | opens that routine, as Home uses it |
+| `start=1` | starts at once, with the routine if given, else with what is here. Building failed: stays on the builder |
+| `lift=<id>` | puts that lift first in the draft, with a `toast` "Back squat is in." Already there: opens as it is |
+| `focus=<muscle id>` | builds a workout for that muscle's group |
+| `sheet=filters` | opens that sheet |
 
 | Part | What | Goes to |
 |---|---|---|
@@ -82,7 +94,7 @@ States: building for the first time, `Bone`s for three cards and five rows. Fail
 | Copy last routine's numbers | `copyLastNumbers` |
 | Effort scale: Reps in reserve, RPE, Off; "How many more you could have done." (RPE: "How hard it was, 1 to 10.") | `effort` |
 
-Today's server drops the names it doesn't know (`profile.service.ts`, `DEFAULT_PREFERENCES`). `usePrefs` keeps them on the phone. If A6 has not done that yet, stop and ask the Director; don't store them yourself.
+`usePrefs` already keeps what the server doesn't know on the phone. Once per account, copy the three old switches from `reprush_tracker_settings_v1` (`readMine`) into the preferences and drop that name.
 
 **`app/(tabs)/workout/equipment/page.tsx`** `BackBar` "Equipment", parent `/workout?sheet=filters`. `ChipRow` Big gym, Small gym, Home, Travel sets a starting choice: all 8; dumbbell, cable, machine, bodyweight, barbell; dumbbell, band, bodyweight; bodyweight, band. Then a card with 8 `SwitchRow`s in this order: Barbell, Dumbbells, Cables, Machines, Bodyweight, Kettlebells, Bands, Plates. No search: 8 things don't need one. `foot` **Save** → `profileApi.update({ equipment, trainingLocation })`, `trainingLocation` as `big_gym small_gym home travelling`; then refresh the cached user, go back to the filters. None on: Save disabled, `why` "Pick at least one. Bodyweight counts." `useUnsavedGuard`. Failure: stays, "Couldn't save that. Try again."
 

@@ -2,7 +2,7 @@
 
 Screens: `picker`, `swap`, `createex`, `howto`. Four sheets that the builder, the live workout and the routine editor all open.
 
-**After:** kit A2, A3, A4 and the body map (F-D1). **Beside:** F-B0. **Kit used:** A2 `Button ChipRow IconButton ListRow Card TextField SearchField`; A3 `Sheet Loaded EmptyState ErrorState Bone MoreRows useLoad useGo useOnline toast`; A4 `RankPlate Say Rep`; D `BodyMap`.
+**After:** kit A2, A3, A4 and the body map (F-D1). **Beside:** F-B0. **Before F-D5, F-D6 and F-E8,** which open `LiftPicker` too: there is one picker in the app, this one. **Kit used:** A2 `Button ChipRow IconButton ListRow Card TextField SearchField`; A3 `Sheet Loaded EmptyState ErrorState Bone MoreRows useLoad useGo useOnline toast`; A4 `RankPlate Say Rep`; D `BodyMap`.
 
 **Goal.** One set of sheets to find, swap, make or look up a lift. They are finished here and plugged into the old builder right away, so they can be tried before the new screens exist.
 

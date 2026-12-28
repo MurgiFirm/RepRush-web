@@ -1,6 +1,6 @@
 # F-B0: the live workout, safe on the phone
 
-**After:** the Director's Core changes (`contracts/accounts.md` and `contracts/workout.md` part 2) and P1-B3. **Needs from the kit: nothing**, so it can start before any kit piece. Frontend only: the server stays exactly as it is.
+**After:** F-A0 (the new queue and accounts) and P1-B3. **Needs from the kit: nothing**, so it can start before any kit piece. Frontend only: the server stays exactly as it is.
 
 **Goal.** Every change in a live workout is on the phone before the screen shows it, and reaches today's server in order, once. The function names are the final ones, so the parked backend pieces later change only the inside of one file.
 
@@ -31,7 +31,8 @@ Op kinds stay `startSession`, `logSet`, `deleteSet`, `completeSession`; phones h
 - `queueStartSession`: as now, and the op also holds `startedAt` (ms), `timeZone`, `clientId` (the op's `id`), sent along with `sentAt`. Calls `openWorking(tempId, plan)`.
 - `queuePutSet(sessionId, set: DoneSet): boolean`. First drop every `logSet` and `deleteSet` for this `uid` **without `tries`**. Then queue one `logSet` with `localId = uid` and the whole set as payload. Returns what `enqueue` returns.
 - Sending a `logSet`: post it. Then in the cached workout: the entry with this `uid` gets the new server id, and the id it had before goes into `was`. Store. Then delete every id in `was` (404 is fine) and take it out. Post before delete, stored in between: a lost reply at any point ends with one set, never none and never two.
-- `queueRemoveSet(sessionId, uid)`: drop untried `logSet`s for the uid. If none was tried and the cached workout has no such set, stop. Else queue `deleteSet` with `localId = uid`. Sending it deletes the cached id and everything in `was`.
+- `queueRemoveSet(sessionId, uid)`: drop untried `logSet`s for the uid. If none was tried and the cached workout has no such set, stop. Else queue `deleteSet` with `localId = uid`. Sending it deletes the cached id and everything in `was`. A uid `srv-<id>` names its server id by itself, so this also works for a workout that is not cached.
+- Both also work on a **finished** workout: squad E's history (F-E8) edits past workouts with them, and bins one with `queueBinSession`.
 - `cacheSession`: rows whose id is in any `was` are skipped. A refresh never touches the working copy.
 - An answer without a number for `id` on a `logSet`: read the workout; a set there with the same lift, number, reps and weight that this phone doesn't know is ours: take its id. None: send once more under the key `<op id>-2`. Still nothing: throw a plain `Error`, so it waits.
 - `materializeSets(sessionId)`: cached sets, then waiting ops in order (put replaces by `uid`, delete removes), then refused `logSet`s with `state: 'refused'` and the server's words.

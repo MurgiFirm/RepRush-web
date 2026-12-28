@@ -30,7 +30,7 @@ Each tab is a file in `components/strength/ranks/`: `you.tsx`, `body.tsx`, `lift
 
 **`placing`**, while `bodyrank.predicted` or fewer than 10 placements, replaces the hero: "Predicted rank", ghost plate 170, "Silver II?", "Rank 6 more lifts and this becomes official." (one left: "Rank one more lift…"). Then the placement card with a red "Rank a lift" → `/ranks/calculator`, and `Say pose="face-wink"`: "No pressure. Some pressure." No lift at all: plate `null`, "No rank yet", "Finish a workout or rank a lift you've already done."
 
-**Something missing** (`needs` not empty): a card above everything, icon `user`. Both: "Two things first", "Ranks compare you with people your size. Add your sex and bodyweight." One: "One thing first" and only that. Button "Add them" or "Add it": bodyweight alone → `/profile/health`, otherwise `/profile/edit`. All plates are "?".
+**Something missing** (`needs` not empty): a card above everything, `components/strength/needs-card.tsx` (F-D5 uses it too), icon `user`. Both: "Two things first", "Ranks compare you with people your size. Add your sex and bodyweight." One: "One thing first" and only that. Button "Add them" or "Add it" opens a `Sheet` in the same file, with only what is missing: `OptionList` "Compare me with", Men or Women (`male`, `female`), and the `Ruler` for bodyweight. "Save": `profileApi.update({ sex, weightKg })`, then `queueBodyWeight(kg, localDay())` when a weight was given, `refresh()` from `useAuth`, reload the ranks, toast "Done. Here are your ranks." All plates are "?" until then. "Average of both" is not offered here: today's server drops it without a word (report it).
 
 ### Body
 
@@ -38,7 +38,7 @@ Each tab is a file in `components/strength/ranks/`: `you.tsx`, `body.tsx`, `lift
 - "Weakest first": a card of `LiftRow`s, name, plate, LP. Ranked muscles from the lowest `rankValue`, then the untrained ones with `note="Not trained yet"`. Five shown, then a quiet "Show all 21" and "Show fewer".
 - Tapping a row or a muscle opens `muscle`.
 
-**`muscle` sheet**, `components/strength/muscle-sheet.tsx`. `art`: one figure at 300 px with only this muscle coloured, from the side in `MUSCLES[].view` (`both` means back). Title: the muscle. Plate 84, "Bronze I, 22 LP", `Progress` in the tier. With `decay` above 0: "Slipping. 34 days without it." "Lifts that count": your ranked lifts for it, best first, `bestWords`, plate, each → its lift page; then up to two catalogue lifts not ranked yet, compound before isolation, beginner first, "Not ranked yet", ghost plate, not tappable. None ranked: "Nothing here yet. One set changes that." `Say pose="face-wink"`: "Two good sets a week does it." Foot: "Train calves" → `/workout?focus=<muscleId>`. Close → the Body tab as it was.
+**`muscle` sheet**, `components/strength/muscle-sheet.tsx`. `art`: one figure at 300 px with only this muscle coloured, from the side in `MUSCLES[].view` (`both` means back). Title: the muscle. Plate 84, "Bronze I, 22 LP", `Progress` in the tier. With `decay` above 0: "Slipping. 34 days without it." "Lifts that count": your ranked lifts for it, best first, with the best set through `useFormat().set`, plate, each → its lift page; then up to two catalogue lifts not ranked yet (`useLifts` from F-B1, or `useCatalog` in `components/workout/exercise-picker.tsx` until it is merged), compound before isolation, beginner first, "Not ranked yet", ghost plate, not tappable. None ranked: "Nothing here yet. One set changes that." `Say pose="face-wink"`: "Two good sets a week does it." Foot: "Train calves" → `/workout?focus=<muscleId>`. Close → the Body tab as it was.
 
 ### Lifts
 
@@ -56,17 +56,17 @@ Empty: `EmptyState pose="lift-1" title="Nothing ranked yet." body="Finish a work
 - With `drop`: `dropWords`.
 - Foot: "Train it" → `/workout?lift=<id>`.
 
-Never ranked (`unranked`): plate `null`, "No rank yet", "Do one set of 1 to 12 reps and it gets one." `needs`: the card from You. An id the server doesn't know (404): `EmptyState pose="face-shock" title="No such lift." body="It may have been renamed."`, "See your lifts" → `?tab=lifts`.
+Never ranked (`unranked`): plate `null`, "No rank yet", "Do one set of 1 to 12 reps and it gets one." `needs` not empty: the card from You. An id the server doesn't know (404): `EmptyState pose="face-shock" title="No such lift." body="It may have been renamed."`, "See your lifts" → `?tab=lifts`.
 
 ### `rankhelp` sheet, `components/strength/rank-help.tsx`
 
-"How ranks work". `Say pose="clipboard"`: "Four things. Then you can argue with your friends." Four numbered cards: "We compare you fairly", "Your best set against your bodyweight, sex and age." (sex "average": add "You picked average, so we use the middle of both.") / "Every lift gets a rank", "Three divisions a tier. I is the start, III is the top." / "Lifts make muscles, muscles make you", "Your Bodyrank is all of them together." / "Ranks fade", "Skip a muscle for 30 days and it starts to slip." Eight plates. "Makes sense" closes it, on whatever tab you were.
+"How ranks work". `Say pose="clipboard"`: "Four things. Then you can argue with your friends." Four numbered cards: "We compare you fairly", "Your best set against your bodyweight, sex and age." / "Every lift gets a rank", "Three divisions a tier. I is the start, III is the top." / "Lifts make muscles, muscles make you", "Your Bodyrank is all of them together." / "Ranks fade", "Skip a muscle for 30 days and it starts to slip." Eight plates. "Makes sense" closes it, on whatever tab you were.
 
 **Delete** from the old page all that is now unused. Keep `types.ts`, `leagues.tsx`, `analysis.tsx`, `calculator.tsx`: F-D4 and F-D5 remove them.
 
 ## Edge cases
 
-- **45, 46** the missing card, "?" plates, the sentence in the help. **48** the 12-rep line. **49** `dropWords`. **50** Olympian, Titan and unranked each checked by hand with an edited answer.
+- **45** the missing card and "?" plates. **46** needs the server. **48** the 12-rep line. **49** `dropWords`. **50** Olympian, Titan and unranked each checked by hand with an edited answer.
 - **21** a lift missing from the catalogue still shows by the name the answer carries.
 - **35, 102** long lift names: two lines and "…". **101** pounds from `loads.lb`.
 - **88–91** bones for the hero, or the figure's box. Offline: saved ranks, and Train it still works.

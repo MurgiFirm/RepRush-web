@@ -41,7 +41,7 @@ All four pages: `BackBar`, parent `/profile`, under `app/(tabs)/profile/`.
 - "Share it" `line` → `/share/medal/<id>` when squad B's page takes medals; until then share the text "I just got Heavy Metal on RepRush." with my profile link.
 - Not yet: no buttons but "Close"; "36 t to go."
 
-Old `/achievements` had 18 of its own. Its page now redirects to `/profile/medals`; the medals replace them.
+Old `/achievements` had 18 of its own. `app/achievements/page.tsx` becomes a redirect to `/profile/medals`, in this piece; the medals replace them.
 
 ## `levels`, `/profile/levels`
 

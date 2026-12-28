@@ -16,7 +16,7 @@
 
 - `BackBar` "Notifications". Groups "New", "Today", "This week", "Earlier", each a divided `Card` of `ListRow`s, `usePaged`.
 - In front, by type: a person's `Avatar` 48 for request, accepted, reaction, comment, tag, routine, trained, passed; `face-grit` 52 for streak; `RankPlate` 48 for slipping; icon box `list` for quests; `Logo` for news. Title in 700, body and `ago` in `t-s text-mute`. Unread: a `rush` dot and ", new" for screen readers.
-- Tap → `href`, from the contract. Streak → `/workout`, passed → `/friends?tab=boards`, slipping → `/ranks?tab=lifts` (SCREENS says Ranked lifts), quests → `/profile/quests`. A `href` that doesn't start with one `/` is not a link.
+- Tap → `href`, from the contract. Streak → `/workout`, passed → `/friends?tab=boards`, slipping → `/ranks?tab=lifts` (the design says Ranked lifts; the contract said `/ranks`), quests → `/profile/quests`. A `href` that doesn't start with one `/` is not a link.
 - Opening marks as seen: `seen(at of the newest shown)` after 1 s on screen, once. The dots stay until the page is left, so you can see what was new. The bell is 0 at once.
 - Something that has gone since: the page it leads to says so by itself.
 - Empty: `sleep`, "All quiet.", "When friends react, pass you or send something, it lands here.", "Find friends" → `/friends/add`.
@@ -38,7 +38,6 @@ Only when `grep` shows no user left, one commit each:
 
 - `components/social/feed.tsx`, `components/profile/profile-card.tsx`, `profile-link.tsx`, `components/ui/image-cropper.tsx`, `components/ui/share.tsx`, `components/layout/streak-sheet.tsx`, `components/progress/*`.
 - `app/(tabs)/profile/`: `edit header quests reactions statistics store` and the parts of `old-page.tsx` that show them. The panels of A, B and D stay until their pages exist; their names come out of `[...old]`'s list as they land.
-- `app/achievements`: a redirect to `/profile/medals`.
 - `socialApi`, `leaderboardApi`, `achievementsApi`, `profileApi.publicProfile`, `profileApi.store`, `buy`: delete what nobody calls. `lib/offline/social.ts` still uses `socialApi.react`; squad D's F-D0 uses `socialApi.friends`.
 - Old links in other squads' files (`/profile?view=…` in Home, Workout, the shells): list them in your report, don't edit them. They redirect.
 

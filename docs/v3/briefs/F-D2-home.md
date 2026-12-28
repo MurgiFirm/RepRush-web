@@ -74,7 +74,7 @@ Opened with nothing left to show (collected, or the week is over): `EmptyState p
 - **35** long routine names: two lines, then "…", never under Rep.
 - **47** bodyweight here is `last14.bodyweight.kg`, the newest entry. Never `user.weightKg`.
 - **57** nothing pops up over Home in this piece. F-D8 adds it.
-- **88–91** bones for hero, quests and recovery. Offline with saved data: everything shows, and Start still works.
+- **88–91** bones for hero, quests and recovery. Offline with saved data: everything shows, and the buttons still go where they say.
 - **92** Start twice opens one builder.
 - **95** at 320 px the hero stacks: words, then Rep at 120 px beside the button's edge, never over the text. `BodyFit` shrinks.
 - **102** 1,284,500 kg and a 1,000-day streak stay on one line.

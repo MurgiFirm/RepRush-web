@@ -1,6 +1,6 @@
 # F-D6: goals
 
-**Needs** F-D0, the kit, the new shell, and `LiftPicker` from F-D5. Beside F-D2 to F-D4 and F-D7. Frontend only; every goal is sample data until the server learns dates and habits.
+**Needs** F-D0, the kit, the new shell, and F-B1 (its `LiftPicker`, in `components/workout/lifts/lift-picker.tsx`). Beside F-D2 to F-D5 and F-D7. Frontend only; every goal is sample data until the server learns dates and habits.
 
 **Goal.** Let someone aim at a number, a bodyweight or a habit, see whether they will make it, and look back at old ones. The first goal takes under half a minute.
 

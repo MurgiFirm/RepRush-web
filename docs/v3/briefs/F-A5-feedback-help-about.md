@@ -1,6 +1,6 @@
 # F-A5: feedback, help, and what's in the box
 
-**Needs:** F-A2. **Beside:** F-A3, F-A4, F-A6, F-A7. Terms and Privacy are F-A10; whichever lands second links them. Frontend only; feedback is fully real on the server.
+**Needs:** F-A2. **Beside:** F-A3, F-A4, F-A6, F-A7. Terms and Privacy are F-A11; whichever lands second links them. Frontend only; feedback is fully real on the server.
 
 **Goal.** Someone with a question gets an answer without a signal, and someone with a complaint reaches a person in half a minute. The people whose work we use are named where anyone can see it.
 
@@ -22,7 +22,7 @@
 - Pictures: a row of 100 px squares, each picked one with a `close` "Remove picture 1"; after them `FileBox size="square"` `camera` "Screenshot", gone at 6. `compressImage`, strictly one at a time. One that can't be read: toast "Couldn’t read that picture."
 - Under it: "We add your app version so we can find the problem."
 - `foot` **Send it**, off until 3 letters, `why` "Tell me what happened first."
-- `context`: `2.0 (<first 7 of NEXT_PUBLIC_BUILD_ID, or "local">); Android, Chrome; 390×844; installed; en-GB; <what the browser calls itself>`, cut at 300. The part between the first two semicolons is `deviceWords(ua)`: iPhone, iPad, Android, Windows, Mac, Linux, then Safari, Chrome, Firefox, Edge, Samsung Internet; unknown: "Unknown phone". Admin (F-A9) reads version and device by splitting on `"; "`. Put `makeContext` and `readContext` together in `lib/feedback-context.ts` with a selfcheck; `readContext` gives nulls for old reports.
+- `context`: `2.0 (<first 7 of NEXT_PUBLIC_BUILD_ID, or "local">); Android, Chrome; 390×844; installed; en-GB; <what the browser calls itself>`, cut at 300. The part between the first two semicolons is `deviceWords(ua)`: iPhone, iPad, Android, Windows, Mac, Linux, then Safari, Chrome, Firefox, Edge, Samsung Internet; unknown: "Unknown phone". Admin (F-A10) reads version and device by splitting on `"; "`. Put `makeContext` and `readContext` together in `lib/feedback-context.ts` with a selfcheck; `readContext` gives nulls for old reports.
 - Draft: text and topic in `writeMine('reprush_feedback_draft_v1')` 500 ms after typing, dropped when sent. Pictures are not kept. So no unsaved question.
 - Failed: stays as it is, with no signal toast "No signal. Your words are kept here, send them later."; else the server's words. Not in the queue: pictures would fill it, and a workout matters more.
 
@@ -57,7 +57,7 @@ Check each answer against the code when you build it (`ranks.service.ts` 43–45
 
 ### `about`, parent `/settings`
 
-`Wordmark` 34, "Version 2.0". Card: "What’s new" → `/settings/new`; "Terms" → `/terms`; "Privacy" → `/privacy` (F-A10; until it is in, leave both rows out). `Group` "Credits": "Medal icons", sub "game-icons.net, CC BY 3.0"; "Body map", sub "js-rich-body-highlighter, MIT"; "Lift photos", sub "free-exercise-db, public domain"; "Fonts", sub "Dela Gothic One and Zen Kaku Gothic, OFL"; "Source code", sub "AGPL 3.0". Each → `/settings/about/credits#<name>`, the last one to the public code.
+`Wordmark` 34, "Version 2.0". Card: "What’s new" → `/settings/new`; "Terms" → `/terms`; "Privacy" → `/privacy` (F-A11; until it is in, leave both rows out). `Group` "Credits": "Medal icons", sub "game-icons.net, CC BY 3.0"; "Body map", sub "js-rich-body-highlighter, MIT"; "Lift photos", sub "free-exercise-db, public domain"; "Fonts", sub "Dela Gothic One and Zen Kaku Gothic, OFL"; "Source code", sub "AGPL 3.0". Each → `/settings/about/credits#<name>`, the last one to the public code.
 
 The version: `APP_VERSION = '2.0'` in `lib/version.ts`. `package.json` still says 1.0.0; ask the Director to change it, don't read it.
 
@@ -80,7 +80,7 @@ One section per credit, `id` per section, plain text and real links (`target="_b
 
 ### Settings and the old code
 
-`settings/page.tsx`: feedback → `/settings/feedback`; rows Help and About. Delete `FeedbackPanel` from `profile/feedback.tsx`; the admin half stays until F-A9. `/profile?view=feedback` leads to `/settings/feedback`.
+`settings/page.tsx`: feedback → `/settings/feedback`; rows Help and About. Delete `FeedbackPanel` from `profile/feedback.tsx`; the admin half stays until F-A10. `/profile?view=feedback` leads to `/settings/feedback`.
 
 ## Edge cases
 
@@ -101,4 +101,4 @@ One section per credit, `id` per section, plain text and real links (`target="_b
 
 ## Not in this piece
 
-Terms and Privacy (F-A10). Reading reports (F-A9). The update sheet (F-A6).
+Terms and Privacy (F-A11). Reading reports (F-A10). The update sheet (F-A6).

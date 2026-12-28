@@ -48,7 +48,7 @@ A3 built its lines: offline, waiting, sending, `needsLogin`. Keep those words. A
 - `Sheet`: `Rep flex` 320, "I got stronger.", "There’s a new version of RepRush. It takes two seconds.", **Update**, `line` **Later**. The design's second button, "After my workout", would be a lie: the sheet never shows during one. Later: not again for 24 h (`localStorage` `reprush_update_later`), or until an even newer worker waits.
 - **Update**: `busy`; listen for `controllerchange`, then `window.location.reload()` once (a module flag, or two tabs reload each other in circles); `workbox.messageSkipWaiting()`. No `controllerchange` in 5 s: reload anyway.
 - **The other open tabs** also get `controllerchange`. There `mayUpdate` decides: yes: reload. No: do nothing, keep working; the next page change loads fresh. They run old code against a new worker until then, and `error.tsx` (F-A1) handles a missing file.
-- After the reload `sessionStorage` `reprush_updated` gives one toast: "Updated. See what’s new." with a tap to `/settings/new` when F-A5 is in.
+- After the reload `sessionStorage` `reprush_updated` gives one toast: "Updated. What’s new is in Settings, under About." Without F-A5 in your copy: "Updated."
 
 next-pwa's own `/_next/static` cache is content-hashed, so an old page can still load its old files. Don't empty caches here.
 

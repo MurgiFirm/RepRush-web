@@ -34,4 +34,8 @@ export class SupplementLog {
 
   @CreateDateColumn()
   loggedAt: Date;
+
+  /** The person's day this was taken, YYYY-MM-DD. Null = before v3: read `loggedAt` in Asia/Dhaka. */
+  @Column({ type: 'text', nullable: true })
+  day: string;
 }

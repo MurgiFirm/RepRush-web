@@ -99,6 +99,10 @@ export class GymSession {
   @Column({ nullable: true })
   importId: number;
 
+  /** The zone the person was in when this workout began. Which day a workout belongs to is read from this and `startedAt`, so flying home never moves old days. Null = before v3, Asia/Dhaka. Read it through `sessionDay` in `common/day.ts`. */
+  @Column({ nullable: true })
+  timeZone: string;
+
   @OneToMany(() => WorkoutSet, (set) => set.session, { cascade: true })
   sets: WorkoutSet[];
 }

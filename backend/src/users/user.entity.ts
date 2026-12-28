@@ -119,6 +119,10 @@ export class User {
   @Column({ nullable: true, type: 'datetime' })
   notificationsSeenAt: Date;
 
+  /** IANA zone of this person's phone, e.g. `Europe/London`. Null = Asia/Dhaka, which is what the server used for everyone before v3. Read it through `zoneOf(user)` in `common/day.ts`. */
+  @Column({ nullable: true })
+  timeZone: string;
+
   /** Whose code this account claimed. Set once, never changed. */
   @Column({ nullable: true })
   referredByUserId: number;

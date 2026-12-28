@@ -119,3 +119,31 @@ DELETE /admin/users/:id   → as today, plus 409 last_admin and 409 yourself (ca
 - Deletion removes every row that names the person, their feedback pictures and their Clerk user. What stays: a report they made, without their name.
 - **Every squad:** a column that names a person and is not called `userId` must be added to `PERSON_COLUMNS` in `backend/src/users/person-data.ts`. `tools/checks/person-data.mjs` fails when one is missing.
 - **C** adds `ClerkService.provesRecent(token: string, clerkUserId: string, minutes = 10): Promise<boolean>`: the token belongs to that Clerk user, who signed in within the last 10 minutes. The stand-in answers it too. And sets `users.passwordSetAt` when an account is made with a password.
+
+## Import (parked; the phone's side is F-A7)
+
+The phone reads the file, asks about unknown lifts and sends finished workouts. The server never sees the CSV.
+
+```ts
+POST /import/runs { source: 'strong'|'hevy'|'fitnotes'|'other'; fileName: string } → { id: number }
+POST /import/runs/:id/part { part: number; workouts: ImportedWorkout[] }           // 50 at most. The same part twice changes nothing
+   → { added: number; repeats: number }
+GET  /import/runs/:id → { id; source; fileName; createdAt; undoneAt: string | null; workouts: number; sets: number; lifts: number }
+POST /import/runs/:id/undo → the same, with undoneAt set        // twice is fine
+ImportedWorkout = { day: string; time: string | null; minutes: number | null; title: string; notes: string | null
+                    lifts: { exerciseId: string; sets: { kg: number; reps: number; warmup: boolean; rpe: number | null }[] }[] }
+```
+
+- `day` and `time` are the person's own clock; the server adds their zone. No time: 12:00.
+- Repeats: same day, and set count and total weight within 1%. The phone checks too, but the server decides.
+- `importId` is set, `privacy` is private, no XP, Spark, streak, quest, medal moment or push.
+
+## Messages from an admin (parked; F-A9 writes them, F-E10 shows them as `news`)
+
+```ts
+GET    /admin/announcements → { id; title; body; href: string | null; createdAt; removedAt: string | null; author: string | null }[]     // newest first
+POST   /admin/announcements { title: string; body: string; href?: string } → the row       // title 60, body 400, href starts with one "/"
+DELETE /admin/announcements/:id → the row, with removedAt set                               // gone from every inbox; a push already sent stays
+```
+
+Not `POST /admin/announce`: that one sends the v2 email to everybody.

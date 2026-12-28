@@ -42,3 +42,7 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 36 | A blocked profile and a missing one look identical | Otherwise the block shows |
 | 37 | Editing a past workout sends the new set before deleting the old one | A failure in between leaves an extra set, never a lost one |
 | 38 | Level rewards are claimed from a list; 18 old achievements become five medal families | From the design |
+| 39 | **Owner, 28 December: strictly follow the OpenPencil design** | `RepRush-v2.fig` is the law. Every screen is held against a picture cut from it; a visible difference fails review |
+| 40 | **Owner, 28 December: also an Android app, in React Native, on the Android Studio emulator** | Lives in `mobile/`, built in copy `m`. Web and app share their logic and colours; only the drawing is written twice |
+| 41 | The app's look, parts and frame start now; each app screen follows its web screen once that has passed | The flow is settled once, and mistakes are not made twice |
+| 42 | One unfinished setup resumes on the same phone only | Frontend-first; the server keeps it later |

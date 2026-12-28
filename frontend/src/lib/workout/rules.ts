@@ -12,6 +12,7 @@ const MAX_REPS = 500;
 const MAX_KG = 1000;
 const STILL_GOING_MS = 3 * 60 * 60 * 1000;
 
+/** Bodyweight lifts need no weight, and what is typed is only what was added. */
 export const isBodyweight = (card: PlanCard) => card.equipment === 'bodyweight';
 
 /** A typed number, comma or point, or null when it is not one. Never negative. */
@@ -53,6 +54,7 @@ export function setFrom(row: PlanRow, card: PlanCard, draft: Draft | undefined, 
 const shown = (kg: number, unit: Unit) =>
   (unit === 'lb' ? kg / KG_PER_LB : kg).toLocaleString('en-US', { maximumFractionDigits: unit === 'lb' ? 1 : 2 });
 
+/** `why` refuses the set; `ask` is a yes-or-no question before saving it. */
 export type Verdict = { ok: true } | { ok: false; why: string } | { ask: string };
 
 /** Refuse what cannot be a set; ask about what is probably a typo. Warm-ups are never asked about. */
@@ -76,6 +78,7 @@ export function checkSet(
   return { ok: true };
 }
 
+/** A ticked set as one short line, in the person's unit. */
 export function reads(set: { actualReps: number; weightKg: number }, card: PlanCard, unit: Unit): string {
   const weight = `${shown(set.weightKg, unit)} ${unit}`;
   if (!isBodyweight(card)) return `${weight} × ${set.actualReps}`;
@@ -83,6 +86,7 @@ export function reads(set: { actualReps: number; weightKg: number }, card: PlanC
   return `+${weight} × ${set.actualReps}`;
 }
 
+/** `rows`: typed but not ticked, and good enough to tick. */
 export type FinishState =
   | { kind: 'nothing' }
   | { kind: 'unticked'; rows: { card: PlanCard; row: PlanRow }[] }

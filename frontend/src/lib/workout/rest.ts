@@ -3,6 +3,7 @@
  * nothing special; a changed phone clock is, and is handled here.
  */
 
+/** One running rest. `totalSec` is its whole length, for the bar. */
 export interface Rest {
   startedAt: number;
   endsAt: number;
@@ -31,5 +32,6 @@ export function clockJump(wallBefore: number, wallNow: number, steadyBefore: num
   return Math.abs(jump) < JUMP_MS ? 0 : jump;
 }
 
+/** Moves a rest along with a clock that was set; see `clockJump`. */
 export const shift = (rest: Rest, ms: number): Rest =>
   ms ? { ...rest, startedAt: rest.startedAt + ms, endsAt: rest.endsAt + ms } : rest;

@@ -96,6 +96,7 @@ export function removeCard(plan: LivePlan, cardUid: string, done: DoneSet[], now
   return withRows(pinned, cardUid, now, () => kept);
 }
 
+/** `to` is the card's new index, held inside the list. */
 export function moveCard(plan: LivePlan, cardUid: string, to: number, now: number): LivePlan {
   const from = plan.exercises.findIndex((c) => c.uid === cardUid);
   if (from < 0) return plan;
@@ -136,6 +137,7 @@ export function removeRow(plan: LivePlan, cardUid: string, rowUid: string, now: 
   );
 }
 
+/** Seconds, held to 15 to 600; not a number changes nothing. */
 export function setRest(plan: LivePlan, cardUid: string, sec: number, now: number): LivePlan {
   const card = plan.exercises.find((c) => c.uid === cardUid);
   if (!card || !Number.isFinite(sec)) return plan;
@@ -192,10 +194,12 @@ export function swapCard(plan: LivePlan, cardUid: string, lift: Lift, uid: strin
   return edited(pinned, pinned.exercises.flatMap((c) => (c === old ? put : [c])), now);
 }
 
+/** A row and the set ticked on it, if any. */
 export interface BoundRow {
   row: PlanRow;
   set: DoneSet | null;
 }
+/** `bind`'s answer: the plan's cards in order, and what fits none of them. */
 export interface Bound {
   cards: { card: PlanCard; rows: BoundRow[] }[];
   /** Sets with no row. Give them one with `adopt`; never hide them. */
@@ -206,6 +210,10 @@ export interface Bound {
 const sameLift = (card: PlanCard, set: DoneSet) =>
   card.exerciseId && set.exerciseId ? card.exerciseId === set.exerciseId : card.name === set.exerciseName;
 
+/**
+ * Puts each set on its row: by `uid`, else (`srv-` sets only) the first free row
+ * of its lift with the same `setNumber`. Every other set is an orphan.
+ */
 export function bind(plan: LivePlan, done: DoneSet[]): Bound {
   const cards = plan.exercises.map((card) => ({ card, rows: card.sets.map((row): BoundRow => ({ row, set: null })) }));
   const byUid = new Map(cards.flatMap((c) => c.rows.map((r) => [r.row.uid, r] as const)));
@@ -249,7 +257,10 @@ export function pinRows(plan: LivePlan, done: DoneSet[]): LivePlan {
   };
 }
 
-/** A row for each orphan: on the first card of its lift, else on a new card at the end. */
+/**
+ * A row for each orphan: on the first card of its lift, else on a new card at
+ * the end. It can move rows, so `pinRows` comes first here too.
+ */
 export function adopt(plan: LivePlan, orphans: DoneSet[], now: number): LivePlan {
   let cards = plan.exercises;
   for (const set of [...orphans].sort((a, b) => a.setNumber - b.setNumber)) {

@@ -9,6 +9,7 @@
  * so Node can run them without a bundler (tools/checks/workout-logic.mjs).
  */
 
+/** One set still to do or done. */
 export interface PlanRow {
   uid: string;
   /** 1, 2, 3 within its card. For show and for pre-v3 sets; identity is `uid`. */
@@ -18,6 +19,7 @@ export interface PlanRow {
   weightKg: number | null;
 }
 
+/** One lift in the plan. The same lift may have two cards. */
 export interface PlanCard {
   uid: string;
   /** `''` for a lift known only by name. */
@@ -31,6 +33,7 @@ export interface PlanCard {
   fromHistory: boolean;
 }
 
+/** The plan of a running workout. */
 export interface LivePlan {
   title: string;
   exercises: PlanCard[];
@@ -52,6 +55,7 @@ export interface Lift {
   repMax: number;
 }
 
+/** A ticked set, as the queue holds it. */
 export interface DoneSet {
   /** The row's `uid`; `srv-<id>` for a server set this phone did not tick. */
   uid: string;
@@ -76,6 +80,7 @@ export interface Draft {
   at: number;
 }
 
+/** Everything about a running workout that is not a ticked set. */
 export interface WorkingCopy {
   v: 1;
   sessionId: number;

@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { __selfcheck as skinsCheck } from '@/lib/skins';
+import { Button } from '../controls/button';
 import { __selfcheck as avatarCheck } from '../game/avatar';
 import { ICONS } from '../base/icon-paths';
 import { GLYPHS } from '../base/glyph-paths';
@@ -105,6 +106,24 @@ export function DemoBase() {
         <Say pose="point">Start here. It’s the squat rack.</Say>
         <div className="flex"><Bubble side="right">Tail on the right.</Bubble></div>
         <div className="flex"><Bubble side="none">No tail.</Bubble></div>
+      </Part>
+
+      <Part title="Buttons, first version">
+        <div id="demo-buttons" className="flex flex-col gap-3">
+          <Button>Main action</Button>
+          <Button kind="chalk">Chalk action</Button>
+          <Button kind="line">Line action</Button>
+          <Button disabled>Switched off</Button>
+          <div className="flex gap-2">
+            <Button kind="line" grow>Add a warm-up set before the first working set</Button>
+            <Button kind="line" grow>Skip</Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="small">Small</Button>
+            <Button size="small" kind="chalk">Small chalk</Button>
+            <Button size="small" kind="line">Small line</Button>
+          </div>
+        </div>
       </Part>
 
       <Part title="Lift loop">

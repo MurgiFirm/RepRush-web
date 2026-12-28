@@ -22,7 +22,7 @@ Read "Rules for every squad B screen" in `F-B1-lift-sheets.md` first.
 
 The address may hold a temp id (below 0) for ever: resolve it with `resolveSessionId` on every read and **never change the address**, or the page remounts under a thumb. Delete `app/workout/session/`.
 
-Open: `loadWorking(id)`; else the cached workout's plan; else `openUnfinished(id)`. Then `setActiveSession`. Read again on `subscribe`, `subscribeWorking` and `subscribeActiveSession`. Rows come from `bind(plan, materializeSets(id))`; orphans go through `adopt` into the working copy. No copy of plan, drafts or sets in React state.
+Open: `loadWorking(id)`; else the cached workout's plan; else `openUnfinished(id)`. Then `setActiveSession`. Read again on `subscribe`, `subscribeWorking` and `subscribeActiveSession`. Rows come from `bind(plan, materializeSets(id))`; orphans go through `adopt` into the working copy. No copy of plan, drafts or sets in React state. **Call `pinRows(plan, materializeSets(id))` before `adopt` and before every plan edit** (moving a card too): sets this phone did not tick are matched by number, and an edit without it moves them to another row. Effort picked on an unticked row is kept in `Draft.rpe`.
 
 - Loading: `Bone`s. Offline and unknown here: `ErrorState` "this workout", with **Home**.
 - Finished already: `replace` to `/workout/summary/<id>?step=1`. Not found: `EmptyState` `sad`, "This workout is gone.", "It was binned, maybe on another phone.", **Back to Train**.

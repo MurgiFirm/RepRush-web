@@ -23,7 +23,8 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 | A | A4 plates, charts, Rep | brief |
 | A | A5 settings, delete, export (server) | parked |
 | A | A6 accounts and preferences on the phone | brief |
-| B | Working copy, sync, past workouts | brief |
+| B | B3 workout rules (pure functions, `lib/workout`) | merged |
+| B | B1, B2, B4: sync and past workouts (server) | parked |
 | C | C1 sign-in server | parked, unfinished (`parked/c1-sign-in-server`) |
 | C | C2 setup server | parked |
 | C | C3 landing and return | parked |
@@ -42,7 +43,7 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 
 ## Build order for the screens
 
-1. Building now: A1, robot, F-D1 (`d`), F-A0 (`c`), F-E0 (`e`), P1-B3 (`a2`), F-D0 (`a3`).
+1. Building now: A1 (`a`), F-D1 (`d`), F-A0 (`c`), F-D0 (`a3`). Waiting for a slot: F-E0 (`e`), robot (`b`). Done: P1-B3.
 2. After A1: A2, A3, A4 side by side. After F-A0 and P1-B3: F-B0.
 3. After the kit and F-A0: F-A1 (the new shell), A6 commit 2, F-E3.
 4. After F-A1: F-B1, F-D2, F-D3, F-D7, F-E1, F-E5.

@@ -29,7 +29,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { Pressable } from '@/components/glass';
+import { Button } from '@/components/ui/button';
 
 interface DevAccount {
   label: string;
@@ -92,24 +92,23 @@ export function DevLogin() {
   };
 
   return (
-    <div className="mt-8 rounded-panel border border-dashed border-border p-3">
-      <p className="type-eyebrow mb-2 text-center text-ink-faint">Dev sign-in</p>
+    <div className="mt-8 rounded-xl border border-dashed border-border p-3">
+      <p className="mb-2 text-center text-xs text-muted-foreground">Dev sign-in</p>
       <div className="flex flex-wrap justify-center gap-2">
         {ACCOUNTS.map((account) => (
-          <Pressable
-            as="button"
+          <Button
+            variant="secondary"
+            size="sm"
             key={account.email}
             onClick={() => signIn(account)}
             disabled={busy !== null}
-            feel="tick"
-            className="glass type-label rounded-capsule px-3 py-2 text-ink"
             title={account.email}
           >
             {busy === account.email ? 'Signing in…' : account.label}
-          </Pressable>
+          </Button>
         ))}
       </div>
-      {error && <p className="type-caption mt-2 text-center text-destructive">{error}</p>}
+      {error && <p className="mt-2 text-sm text-center text-destructive">{error}</p>}
     </div>
   );
 }

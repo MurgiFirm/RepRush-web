@@ -37,7 +37,8 @@ export function setFrom(row: PlanRow, card: PlanCard, draft: Draft | undefined, 
     const typed = readNumber(weightText);
     weightKg = typed === null || (draft?.unit ?? unit) === 'kg' ? typed : Math.round(typed * KG_PER_LB * 100) / 100;
   }
-  if (weightKg === null && bodyweight) weightKg = 0;
+  // Only an empty field means "nothing added": text that does not read is refused, never saved as 0.
+  if (weightKg === null && bodyweight && !weightText) weightKg = 0;
   return {
     uid: row.uid,
     exerciseId: card.exerciseId || undefined,
@@ -66,7 +67,7 @@ export function checkSet(
 ): Verdict {
   const { actualReps: reps, weightKg: kg } = set;
   if (!reps || !Number.isInteger(reps) || reps < 0) return { ok: false, why: 'Add your reps first.' };
-  if (kg === null && !isBodyweight(card)) return { ok: false, why: 'Add a weight first.' };
+  if (kg === null) return { ok: false, why: 'Add a weight first.' };
   if (reps > MAX_REPS) return { ok: false, why: '500 reps is the most for one set.' };
   if ((kg ?? 0) > MAX_KG) {
     return { ok: false, why: `${unit === 'lb' ? '2,204 lb' : '1,000 kg'} is the most for one set.` };

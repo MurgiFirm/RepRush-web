@@ -76,6 +76,8 @@ export interface DoneSet {
 export interface Draft {
   weight?: string;
   reps?: string;
+  /** Effort picked before the tick; goes onto the set. */
+  rpe?: number;
   unit: 'kg' | 'lb';
   at: number;
 }

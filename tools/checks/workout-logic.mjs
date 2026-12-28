@@ -47,6 +47,29 @@ check('ensureUids: by position, stable, keeps what it does not know', () => {
   for (const bad of [null, 'x', {}, { exercises: 'no' }]) assert.deepEqual(P.ensureUids(bad).exercises, []);
 });
 
+check('ensureUids: a half-numbered plan never gets an id twice', () => {
+  const p = P.ensureUids({ exercises: [{ sets: [] }, { uid: 'x0', sets: [{ uid: 'x0r1' }] }, { uid: 'x9', sets: [{ uid: 'x2r1' }, {}] }] });
+  const all = p.exercises.flatMap((c) => [c.uid, ...uids(c)]);
+  assert.equal(new Set(all).size, all.length);
+});
+
+check('moveCard after pinRows: an old set keeps its card (2, 15)', () => {
+  const two = P.addCard(base(), squat, 'b', 11);
+  const done = [set('srv-1', 1)];
+  const moved = P.moveCard(P.pinRows(two, done), 'b', 0, 20);
+  assert.deepEqual(bound(moved, done), [[null, null, null], ['srv-1', null, null]]);
+});
+
+check('putCardBack after adopt: one row per set', () => {
+  const start = base();
+  const gone = P.removeCard(start, 'a', [], 20);
+  const done = [set('a2', 2, 105)];
+  const adopted = P.adopt(gone, P.bind(gone, done).orphans, 21);
+  const back = P.putCardBack(adopted, start.exercises[0], 0, 22);
+  assert.deepEqual(back.exercises.map((c) => c.uid), ['a']);
+  assert.deepEqual(bound(back, done), [[null, 'a2', null]]);
+});
+
 check('addCard, moveCard, removeCard: the same lift twice, unknown keys kept', () => {
   const p = P.addCard(base(), squat, 'b', 20);
   assert.equal(p.editedAt, 20);
@@ -216,6 +239,16 @@ check('checkSet: refusals and limits (10, 11)', () => {
   assert.equal(v('100', '501').why, '500 reps is the most for one set.');
   assert.equal(v('1001', '5').why, '1,000 kg is the most for one set.');
   assert.equal(v('2205', '5', bar, 'lb').why, '2,204 lb is the most for one set.');
+});
+
+check('bodyweight: weight that does not read is refused, not saved as 0', () => {
+  const planned = row('r', 1, 20);
+  for (const weight of ['.', ',', '2.5.5']) {
+    const typed = tick(planned, bw, { weight });
+    assert.equal(typed.weightKg, null, weight);
+    assert.equal(R.checkSet(typed, bw, null).why, 'Add a weight first.', weight);
+  }
+  assert.equal(tick(row('r', 1, null), bw, { reps: '8' }).weightKg, 0);
 });
 
 check('checkSet: asks about likely typos, never about warm-ups (11, 12)', () => {

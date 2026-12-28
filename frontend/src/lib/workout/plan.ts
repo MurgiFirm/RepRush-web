@@ -11,7 +11,8 @@
  *
  * ponytail: the server has no set ids yet (B2 is parked), so a set ticked on
  * another phone arrives as `srv-<id>` and is matched by its number. `pinRows`
- * turns that match into identity; call it before editing rows.
+ * turns that match into identity; call it before any edit, moving a card
+ * included.
  */
 import type { DoneSet, Lift, LivePlan, PlanCard, PlanRow } from './types';
 
@@ -26,14 +27,18 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export function ensureUids(plan: unknown): LivePlan {
   const p: Record<string, any> = isObject(plan) ? plan : {};
   const cards = Array.isArray(p.exercises) ? p.exercises.filter(isObject) : [];
+  const rowsOf = (c: Record<string, any>) => (Array.isArray(c.sets) ? c.sets.filter(isObject) : []);
+  // A half-numbered plan must not be given an id it already uses.
+  const taken = new Set(cards.flatMap((c) => [c.uid, ...rowsOf(c).map((r) => r.uid)]).filter(Boolean));
+  const free = (id: string): string => (taken.has(id) ? free(`${id}_`) : (taken.add(id), id));
   return {
     ...p,
     title: typeof p.title === 'string' ? p.title : '',
     editedAt: typeof p.editedAt === 'number' ? p.editedAt : 0,
     exercises: cards.map((c, i) => ({
       ...c,
-      uid: c.uid || `x${i}`,
-      sets: (Array.isArray(c.sets) ? c.sets.filter(isObject) : []).map((r, j) => ({ ...r, uid: r.uid || `x${i}r${j}` })),
+      uid: c.uid || free(`x${i}`),
+      sets: rowsOf(c).map((r, j) => ({ ...r, uid: r.uid || free(`x${i}r${j}`) })),
     })) as PlanCard[],
   };
 }
@@ -156,7 +161,14 @@ export function putRowBack(plan: LivePlan, cardUid: string, row: PlanRow, index:
 /** Undo of `removeCard`. Nothing happens when a card with that `uid` is there. */
 export function putCardBack(plan: LivePlan, card: PlanCard, index: number, now: number): LivePlan {
   if (plan.exercises.some((c) => c.uid === card.uid)) return plan;
-  return edited(plan, insert(plan.exercises, clamp(index, 0, plan.exercises.length), card), now);
+  // `adopt` may have given its rows a card meanwhile: a set has one row, this one.
+  const mine = new Set(card.sets.map((r) => r.uid));
+  const others = plan.exercises.flatMap((c) => {
+    const sets = c.sets.filter((r) => !mine.has(r.uid));
+    if (sets.length === c.sets.length) return [c];
+    return sets.length ? [{ ...c, sets }] : [];
+  });
+  return edited(plan, insert(others, clamp(index, 0, others.length), card), now);
 }
 
 /** A new warm-up goes after the warm-ups; a new working set before the working rows. */
@@ -240,8 +252,9 @@ export function bind(plan: LivePlan, done: DoneSet[]): Bound {
 }
 
 /**
- * Give every row matched by number its set's `uid`, so renumbering cannot move
- * the set. Not an edit of the plan, so `editedAt` stays.
+ * Give every row matched by number its set's `uid`, so renumbering or moving a
+ * card cannot move the set. Call it before every edit and before `adopt`. Not an
+ * edit of the plan, so `editedAt` stays.
  */
 export function pinRows(plan: LivePlan, done: DoneSet[]): LivePlan {
   const moved = new Map<string, string>();

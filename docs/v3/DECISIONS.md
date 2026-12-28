@@ -20,3 +20,4 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 14 | League results are stored once a week | Reverses an older ruling: "moved up" cannot be worked out later |
 | 15 | A workout keeps the time zone it began in | Flying home never moves old days |
 | 16 | The theme choice stays on the phone | It must be known before the first paint |
+| 17 | **Owner, 28 December: no backend work until the frontend is complete and its flow is correct** | Changes the order in PLAN.md section 7. Screens run on the backend as it is; anything missing uses sample data from `frontend/src/lib/sample/`, returned by the `lib/api` function |

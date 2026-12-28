@@ -4,6 +4,10 @@ Everything an agent needs that is true for every piece of work. Your brief adds 
 
 RepRush is a gym app: a PWA (Next 14, Tailwind, framer-motion) on a NestJS + SQLite (sql.js) backend. The build called v3 gives it a new anime face and fills its gaps. `docs/v3/PLAN.md` is the plan, `SCREENS.md` lists every screen and button, `EDGE-CASES.md` holds the numbered cases.
 
+## Frontend first (owner's order, 28 December)
+
+No backend work until the frontend is complete and its flow is correct. Don't edit anything in `backend/`. Screens run on the backend as it is. Where an endpoint or field is missing, the `lib/api` function returns sample data from `frontend/src/lib/sample/<feature>.ts`, so the real call can replace it later without touching a screen. Workout writes still go through `lib/offline`.
+
 ## Never
 
 - Never push, open a pull request, deploy, SSH, or contact any outside service, including Clerk and email.

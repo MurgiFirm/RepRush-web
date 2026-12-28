@@ -22,6 +22,7 @@ RepRush is a gym app: a PWA (Next 14, Tailwind, framer-motion) on a NestJS + SQL
 |---|---|---|---|---|
 | Director | `F:/Work/RepRush-v3/main` | `v3` | 4100 | 4101 |
 | A Core | `F:/Work/RepRush-v3/a` | `v3-a` | 4110 | 4111 |
+| A, extra coders | `F:/Work/RepRush-v3/a2`, `a3` | `v3-a2`, `v3-a3` | 4160, 4170 | 4161, 4171 |
 | B Train | `F:/Work/RepRush-v3/b` | `v3-b` | 4120 | 4121 |
 | C Start | `F:/Work/RepRush-v3/c` | `v3-c` | 4130 | 4131 |
 | D Strength | `F:/Work/RepRush-v3/d` | `v3-d` | 4140 | 4141 |

@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, openSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SQUADS = ['main', 'a', 'b', 'c', 'd', 'e'];
+const SQUADS = ['main', 'a', 'b', 'c', 'd', 'e', 'a2', 'a3'];
 const [cmd, squad, ...flags] = process.argv.slice(2);
 if (!SQUADS.includes(squad)) throw new Error(`squad must be one of ${SQUADS.join(' ')}`);
 const n = SQUADS.indexOf(squad), web = 4100 + n * 10, api = web + 1;

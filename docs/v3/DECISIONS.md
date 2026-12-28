@@ -46,3 +46,4 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 40 | **Owner, 28 December: also an Android app, in React Native, on the Android Studio emulator** | Lives in `mobile/`, built in copy `m`. Web and app share their logic and colours; only the drawing is written twice |
 | 41 | The app's look, parts and frame start now; each app screen follows its web screen once that has passed | The flow is settled once, and mistakes are not made twice |
 | 42 | One unfinished setup resumes on the same phone only | Frontend-first; the server keeps it later |
+| 43 | **Owner, 28 December: many more micro-animations, very smooth** | `MOTION.md` lists them for web and app; reviewers check it |

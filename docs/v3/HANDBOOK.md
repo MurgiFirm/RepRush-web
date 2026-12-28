@@ -16,6 +16,7 @@ Owner, 28 December: **"strictly follow the design system from openpencil. we mak
 - One picture per screen, cut from that file, is in `F:/Work/RepRush-v3/main/tools/design-ref/out/<id>.png` (Chalk: `<id>.light.png`; boards: `_components.png`, `_foundations.png`, `_mascot.png`, `_logo.png`). `index.json` lists them. **Open the picture of your screen before you write a line, and hold your result next to it before you say done.**
 - Exact numbers (size, gap, radius, colour) come from the file, not from your eye: `openpencil node <id> docs/brand-anime/round-3/RepRush-v2.fig`, or the `kit.js` and `screens-*.js` it was made from.
 - Nothing from the old look on a finished screen: no old button, card, badge, mascot, medal, icon set or colour. If the design has no part for what you need, ask the Director; don't invent one.
+- **Motion:** follow `F:/Work/RepRush-v3/main/docs/v3/MOTION.md`. A screen with nothing moving is not finished.
 - A visible difference is a **medium** finding or worse. Allowed differences: the PLAN section 4 decisions, SCREENS.md rulings, real data in place of sample words, and growing for long names or large text.
 
 ## Never

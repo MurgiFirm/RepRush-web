@@ -5,6 +5,7 @@
  * this file is only about naming, ordering and colouring what it returns,
  * so the client never invents ranks of its own.
  */
+import type { Drop, NextTarget } from './api/ranks';
 
 export const TIERS = [
   'unranked',
@@ -100,6 +101,52 @@ export const isPromotion = (from: Rank | null, to: Rank | null) => rankValue(to)
 export const isTierUp = (from: Rank | null, to: Rank | null) =>
   TIERS.indexOf(to?.tier ?? 'unranked') > TIERS.indexOf(from?.tier ?? 'unranked');
 
+// ── helpers for the Strength screens ───────────────────────────────
+
+/** Percentile at which each tier begins. Mirrors `TIER_FLOOR` in `backend/src/ranks/standards.ts`. */
+const TIER_FLOOR: Record<Tier, number> = {
+  unranked: 0, bronze: 0, silver: 25, gold: 45, platinum: 65,
+  diamond: 79, champion: 88, titan: 94, olympian: 98.5,
+};
+
+/** The next division up, at 0 LP and the percentile where it begins. Null at Olympian. */
+export function nextRank(r: Rank): Rank | null {
+  if (r.tier === 'olympian') return null;
+  const stay = r.tier !== 'unranked' && r.division < 3;
+  const tier = stay ? r.tier : TIERS[TIERS.indexOf(r.tier) + 1];
+  const division = (stay ? r.division + 1 : 1) as Division;
+  const above = TIERS[TIERS.indexOf(tier) + 1];
+  const width = above ? TIER_FLOOR[above] - TIER_FLOOR[tier] : 0;
+  return { tier, division, lp: 0, percentile: TIER_FLOOR[tier] + ((division - 1) * width) / 3 };
+}
+
+/** Estimated one-rep max. A single is its own weight; reps stop counting at 12. */
+export const maxOf = (weightKg: number, reps: number): number =>
+  reps <= 1 ? weightKg : weightKg * (1 + Math.min(reps, 12) / 30);
+
+/** Null for unranked, which is how `RankPlate` knows to draw the "?". */
+export const shownRank = (r: Rank | null | undefined): Rank | null => (r && r.tier !== 'unranked' ? r : null);
+
+/** "Stronger than N%": whole, and never 0 or 100. */
+export const strongerThan = (r: Rank): number => Math.max(1, Math.min(99, Math.round(r.percentile)));
+
+/** "115 kg × 3", or "9 reps" for the body alone. Prints `loads[unit]` and never converts (case 101). */
+export function targetWords(n: NextTarget, unit: 'kg' | 'lb'): string {
+  const { weight, reps } = n.loads[unit];
+  if (n.bodyweight && weight === 0) return `${reps} ${reps === 1 ? 'rep' : 'reps'}`;
+  return `${weight} ${unit} × ${reps}`;
+}
+
+/** Why a rank fell, as a sentence. `weight` prints a stored kg in the person's unit. */
+export function dropWords(d: Drop, weight: (kg: number) => string): string {
+  if (d.reason === 'break') return `${d.days} days without training it. One good set brings it back.`;
+  const heavier = d.toKg > d.fromKg;
+  return `You're ${weight(Math.abs(d.toKg - d.fromKg))} ${heavier ? 'heavier' : 'lighter'}, so the same lifts count for a little ${heavier ? 'less' : 'more'}.`;
+}
+
+/** The kit's `Tone` for bars and rays. */
+export const rankTone = (r: Rank | null): Tier | 'mute' => shownRank(r)?.tier ?? 'mute';
+
 // ── self-check ────────────────────────────────────────────────────
 export const __selfcheck = () => {
   const r = (tier: Tier, division: Division, lp = 0): Rank => ({ tier, division, lp, percentile: 0 });
@@ -133,5 +180,33 @@ export const __selfcheck = () => {
   for (const t of TIERS) {
     if (!TIER_GRADIENT[t] || !TIER_LABEL[t]) throw new Error(`${t} has no gradient or label`);
   }
+  const up = (from: Rank) => rankLabel(nextRank(from));
+  if (up(r('unranked', 1)) !== 'Bronze I') throw new Error('unranked climbs to Bronze I');
+  if (up(r('gold', 1, 60)) !== 'Gold II' || nextRank(r('gold', 1, 60))?.lp !== 0) throw new Error('next division, at 0 LP');
+  if (up(r('gold', 3)) !== 'Platinum I') throw new Error('gold III climbs to platinum I');
+  if (up(r('titan', 3)) !== 'Olympian') throw new Error('titan III climbs to the top');
+  if (nextRank(r('olympian', 1)) !== null) throw new Error('nothing above Olympian');
+  if (maxOf(100, 1) !== 100 || maxOf(90, 10) !== 120 || maxOf(100, 20) !== maxOf(100, 12) || maxOf(0, 8) !== 0)
+    throw new Error('bad max');
+  if (shownRank(r('unranked', 1)) !== null || shownRank(null) !== null) throw new Error('unranked is not shown');
+  if (strongerThan(r('unranked', 1)) !== 1 || strongerThan({ ...r('olympian', 1), percentile: 99.9 }) !== 99)
+    throw new Error('stronger-than stays between 1 and 99');
+  if (rankTone(null) !== 'mute' || rankTone(r('unranked', 1)) !== 'mute' || rankTone(r('gold', 1)) !== 'gold')
+    throw new Error('bad tone');
+
+  const target = (bodyweight: boolean, weight: number, reps: number): NextTarget => ({
+    rank: r('gold', 1), percentile: 45, progress: 0, bodyweight, weightKg: weight || null, reps,
+    loads: { kg: { weight, reps }, lb: { weight: weight ? 255 : 0, reps } },
+  });
+  if (targetWords(target(false, 115, 3), 'kg') !== '115 kg × 3') throw new Error('bad kg target');
+  if (targetWords(target(false, 115, 3), 'lb') !== '255 lb × 3') throw new Error('lb is printed, not converted');
+  if (targetWords(target(true, 0, 9), 'lb') !== '9 reps') throw new Error('body alone is reps');
+  const kg = (n: number) => `${n} kg`;
+  if (dropWords({ reason: 'bodyweight', from: r('gold', 2), fromKg: 80, toKg: 83 }, kg) !==
+    "You're 3 kg heavier, so the same lifts count for a little less.") throw new Error('bad heavier words');
+  if (dropWords({ reason: 'bodyweight', from: r('gold', 2), fromKg: 83, toKg: 80 }, kg) !==
+    "You're 3 kg lighter, so the same lifts count for a little more.") throw new Error('bad lighter words');
+  if (dropWords({ reason: 'break', from: r('gold', 2), days: 41 }, kg) !==
+    '41 days without training it. One good set brings it back.') throw new Error('bad break words');
   return 'ranks ok';
 };

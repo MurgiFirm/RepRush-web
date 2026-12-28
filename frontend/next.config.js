@@ -1,4 +1,18 @@
 /** @type {import('next').NextConfig} */
+const { createHash } = require('crypto');
+const { readdirSync, readFileSync } = require('fs');
+const { join } = require('path');
+
+// Listing our own entries replaces next-pwa's list of `public/`, so the pictures a
+// screen needs with no signal (Rep and the body map) are listed here by content.
+const art = (dir) =>
+  readdirSync(join(__dirname, 'public', dir))
+    .filter((file) => file.endsWith('.webp'))
+    .map((file) => ({
+      url: `/${dir}/${file}`,
+      revision: createHash('md5').update(readFileSync(join(__dirname, 'public', dir, file))).digest('hex'),
+    }));
+
 const withPWA = require('next-pwa')({
   dest: 'public',
   register: true,
@@ -14,9 +28,14 @@ const withPWA = require('next-pwa')({
   // Precache the five tab routes rather than waiting for each to be visited
   // once. Someone who installs the app and walks into a basement gym has
   // typically opened two of them.
-  additionalManifestEntries: ['/home', '/workout', '/ranks', '/friends', '/profile', '/offline'].map(
-    (url) => ({ url, revision: process.env.NEXT_PUBLIC_BUILD_ID || String(Date.now()) }),
-  ),
+  additionalManifestEntries: [
+    ...['/home', '/workout', '/ranks', '/friends', '/profile', '/offline'].map((url) => ({
+      url,
+      revision: process.env.NEXT_PUBLIC_BUILD_ID || String(Date.now()),
+    })),
+    ...art('rep'),
+    ...art('body'),
+  ],
   runtimeCaching: [
     // API reads: serve fresh when possible, fall back to the last good response
     // so the app still has plans, history and profile data with no connection.

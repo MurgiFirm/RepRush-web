@@ -100,12 +100,20 @@ function Figure({ view, height, fills, outlined }: { view: FigureView; height: n
         // A cached picture can finish before React listens, so `complete` is read too.
         ref={(el) => {
           if (el?.complete && !ready) setReady(true);
+          // Already failed: no broken-picture icon over the flat colours.
+          if (el?.complete && !el.naturalWidth) el.style.visibility = 'hidden';
         }}
         src={`/body/${view}-480.webp`}
         srcSet={`${file(480)}, ${file(960)}`}
         sizes={`${width}px`}
-        onLoad={() => setReady(true)}
-        onError={() => setReady(true)} // flat colours still say which muscles
+        onLoad={(e) => {
+          e.currentTarget.style.visibility = '';
+          setReady(true);
+        }}
+        onError={(e) => {
+          e.currentTarget.style.visibility = 'hidden'; // flat colours still say which muscles
+          setReady(true);
+        }}
         loading="lazy"
         decoding="async"
         draggable={false}

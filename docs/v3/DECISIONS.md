@@ -47,3 +47,5 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 41 | The app's look, parts and frame start now; each app screen follows its web screen once that has passed | The flow is settled once, and mistakes are not made twice |
 | 42 | One unfinished setup resumes on the same phone only | Frontend-first; the server keeps it later |
 | 43 | **Owner, 28 December: many more micro-animations, very smooth** | `MOTION.md` lists them for web and app; reviewers check it |
+| 44 | Ticking numbers (rest, set timer) are set in Dela with `tabular-nums` | Zen Kaku has no tabular figures, so a clock in it wobbles |
+| 45 | In Chalk the browser bar stays dark until the app has started | A flash of the bar only; the page itself is right from the first frame |

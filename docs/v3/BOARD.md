@@ -17,9 +17,9 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 
 | Squad | Piece | State |
 |---|---|---|
-| A | A1 colours, fonts, themes, logo, art | building |
-| A | A2 controls | brief |
-| A | A3 sheets, bars, shell | brief |
+| A | A1 colours, fonts, themes, logo, art | merged |
+| A | A2 controls | building |
+| A | A3 sheets, bars, shell | building |
 | A | A4 plates, charts, Rep | brief |
 | A | A5 settings, delete, export (server) | parked |
 | A | A6 accounts and preferences on the phone | brief |
@@ -30,7 +30,8 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 | C | C3 landing and return | parked |
 | C | C4 auth door and stand-in | parked |
 | C | C5 setup on the web | parked |
-| D | Body map, time zones, bodyweight, goals, moments | brief |
+| D | F-D1 body map | merged |
+| D | Time zones, bodyweight, goals, moments | brief |
 | E | E0 profile split | parked, unreviewed (`parked/e0-profile-split`) |
 | E | E1 people and block | parked |
 | E | E2 posts and comments | parked |
@@ -43,7 +44,7 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 
 ## Build order for the screens
 
-1. Building now: A1 (`a`), F-D1 (`d`), F-A0 (`c`), F-D0 (`a3`). Waiting for a slot: F-E0 (`e`), robot (`b`). Done: P1-B3.
+1. Building now: A2 (`a`), A3 (`a2`), F-A0 (`c`), F-D0 (`a3`). Waiting for a slot: A4 (`d`), F-E0 (`e`), robot (`b`). Done: P1-B3, A1, F-D1, offline start-up.
 2. After A1: A2, A3, A4 side by side. After F-A0 and P1-B3: F-B0.
 3. After the kit and F-A0: F-A1 (the new shell), A6 commit 2, F-E3.
 4. After F-A1: F-B1, F-D2, F-D3, F-D7, F-E1, F-E5.

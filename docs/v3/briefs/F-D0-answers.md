@@ -28,6 +28,13 @@ sampleError(code: string, message: string): Error       // the same shape, for s
 
 Import it from `@/lib/api/errors`. `lib/api/index.ts` is the Director's: don't touch it. New files in `lib/api` are imported by their own path.
 
+### `lib/local-day.ts`
+
+```ts
+localDay(d = new Date()): string          // 'YYYY-MM-DD' in the phone's own time. Never toISOString().slice(0, 10)
+addDays(day: string, n: number): string   diffDays(a: string, b: string): number     // copy both from docs/v3/contracts/code/day.ts
+```
+
 ### `lib/api/home.ts`
 
 - `export interface HomeSummary`: the `Summary` type from the old Home page, moved here. `goal` typed `unknown`: the new Home doesn't read it.
@@ -76,9 +83,18 @@ Each calls the real endpoint and fills in what is missing, in one pure function 
 - `nextState`: `'needs'` when `needs` isn't empty; `'unranked'` when `rank` is null; `'top'` when `next` is null; else `'climbing'`.
 - `league`: `// SAMPLE:` `{ index: 1, name: 'Iron', up: 'Steel', down: 'Copper' }`. `endsAt` from `season.endsAt`. `rows` gain `position`, from 1.
 
+```ts
+ranksApi.check(b: { exerciseId: string; weightKg: number; reps: number; bodyweightKg: number; sex?: string; age?: number }):
+  Promise<{ data: { rank: Rank; e1rm: number; next: { rank: Rank; loads: NextTarget['loads']; bodyweight: boolean } | null } }>
+```
+
+`check` is the real `POST /ranks/calculate`. The server doesn't send `next` yet: `// SAMPLE: next in POST /ranks/calculate`, the next division from the ladder, at 4% more weight rounded up to 2.5 kg or 5 lb and the same reps, or two more reps when the weight is 0. Null at Olympian.
+
 ### `lib/ranks.ts`, new helpers, no change to what is there
 
 ```ts
+nextRank(r: Rank): Rank | null                          // the next division; null at Olympian. LP 0
+maxOf(weightKg: number, reps: number): number           // a single is its own weight; otherwise weight * (1 + min(reps, 12) / 30)
 shownRank(r: Rank | null | undefined): Rank | null      // null for unranked: RankPlate draws the "?"
 strongerThan(r: Rank): number                           // percentile, whole, 1 to 99
 targetWords(n: NextTarget, unit: 'kg' | 'lb'): string   // "115 kg × 3", "9 reps" when bodyweight and weight 0. Prints loads[unit], never converts
@@ -104,7 +120,7 @@ All four work on one list in memory. Dates are worked out from today, so the sam
 - Active: lift "Bench press 100 kg" (current 96, start 82, 78%, 19 days left, on track, a series of 12 points over 60 days); consistency "Train 5 days a week" (4 of 5 this week, week 6 of 8).
 - Past: "Bench press 80 kg", achieved; "Train 3 days a week", achieved; "Back squat 120 kg", missed, ended at 112.
 
-`add` runs `buildGoal(input, now, today)`, pure, in the same file: fills every field, and refuses with `sampleError` and the codes and words of the contract's table. `now.current` is the estimated max in kg for a lift (reps for a weight of 0), or the bodyweight. "Already there": a lift whose estimated max already meets `weightKg * (1 + reps / 30)`; `up` when at or above the target; `down` when at or below. Bodyweight `percent` is `(current - start) / (target - start)`, so it fills the right way in both directions. `title` for one rep leaves out "× 1".
+`add` runs `buildGoal(input, now, today)`, pure, in the same file: fills every field, and refuses with `sampleError` and the codes and words of the contract's table. `now.current` is the estimated max in kg for a lift (reps for a weight of 0), or the bodyweight. "Already there": a lift whose estimated max already meets `maxOf(weightKg, reps)`; `up` when at or above the target; `down` when at or below. Bodyweight `percent` is `(current - start) / (target - start)`, so it fills the right way in both directions. `title` for one rep leaves out "× 1".
 
 `end` moves an active goal to past as `removed`; a past one goes for good.
 

@@ -7,19 +7,6 @@ import type { Tier } from '@/lib/ranks';
 
 export type Tone = 'rush' | 'done' | 'fire' | 'mute' | Tier;
 
-/** Tier colours for SVG and fills. The same in every theme: they mean a rank and nothing else. */
-export const TIER_HEX: Record<Tier, string> = {
-  unranked: '#4A4555',
-  bronze: '#C8794A',
-  silver: '#B8C2CC',
-  gold: '#F2C438',
-  platinum: '#3FD6B0',
-  diamond: '#8B8CF7',
-  champion: '#EE5CC4',
-  titan: '#E33B3B',
-  olympian: '#96E3FA',
-};
-
 export type IconName =
   | 'dumbbell' | 'home' | 'plate' | 'friends' | 'user' | 'bell' | 'help' | 'gear' | 'back' | 'next'
   | 'down' | 'close' | 'more' | 'plus' | 'minus' | 'check' | 'timer' | 'share' | 'search' | 'filter'

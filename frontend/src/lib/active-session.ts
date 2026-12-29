@@ -6,12 +6,14 @@
  * profile, and the only route back used to be the Today's Workout card on Home.
  * Every other tab pretended nothing was happening.
  *
- * It is localStorage rather than a request, for the same reason the rest timer
+ * It is phone storage (under its owner's name, see `account.ts`) rather than a request, for the same reason the rest timer
  * is: this has to render instantly on every tab change and it has to be right in
  * a basement gym with no signal. `lib/offline.ts` owns both transitions (a
  * session starts and completes through the outbox and nowhere else), so there is
  * exactly one writer.
  */
+import { dropMine, readMine, writeMine } from './account';
+
 const KEY = 'reprush_active_session_v1';
 
 export interface ActiveSession {
@@ -23,25 +25,12 @@ export interface ActiveSession {
 /** Fired on write so the bar updates without polling; `storage` only crosses tabs. */
 const EVENT = 'reprush:active-session';
 
-export function getActiveSession(): ActiveSession | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as ActiveSession) : null;
-  } catch {
-    return null;
-  }
-}
+export const getActiveSession = (): ActiveSession | null => readMine<ActiveSession | null>(KEY, null);
 
 export function setActiveSession(s: ActiveSession | null) {
   if (typeof window === 'undefined') return;
-  try {
-    if (s) localStorage.setItem(KEY, JSON.stringify(s));
-    else localStorage.removeItem(KEY);
-    window.dispatchEvent(new Event(EVENT));
-  } catch {
-    /* storage blocked — the bar is an affordance, not the source of truth */
-  }
+  if (s) writeMine(KEY, s); else dropMine(KEY);
+  window.dispatchEvent(new Event(EVENT));
 }
 
 /**

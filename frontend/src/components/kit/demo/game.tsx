@@ -5,10 +5,12 @@
  * out as docs/brand-anime/round-3/preview/components.png, for checking by eye.
  *
  * Load-bearing: the kg and lb switch writes the cached profile, because that is
- * what `useFormat` reads. It puts back what was there when the page is left.
+ * what `useFormat` reads, so it needs a login. It puts back what was there when
+ * the page is left.
  */
 import { useEffect, useRef, useState } from 'react';
 import { TIERS, type Division, type Rank, type Tier } from '@/lib/ranks';
+import { account, dropMine, readMine, writeMine } from '@/lib/account';
 import { cn } from '@/lib/utils';
 import { Flame } from '../base/small-art';
 // Through the folder's barrel, as a screen gets them: it is what loads game.css.
@@ -46,13 +48,13 @@ const PROFILE = 'reprush_user_v1';
 
 function UnitSwitch() {
   const f = useFormat();
-  const before = useRef<string | null>();
+  const before = useRef<object | null>();
 
   useEffect(() => {
     const restore = () => {
       if (before.current === undefined) return;
-      if (before.current === null) localStorage.removeItem(PROFILE);
-      else localStorage.setItem(PROFILE, before.current);
+      if (before.current === null) dropMine(PROFILE);
+      else writeMine(PROFILE, before.current);
     };
     window.addEventListener('pagehide', restore);
     return () => {
@@ -62,13 +64,18 @@ function UnitSwitch() {
   }, []);
 
   const choose = (units: 'metric' | 'imperial') => {
-    const raw = localStorage.getItem(PROFILE);
-    if (before.current === undefined) before.current = raw;
-    const user = raw ? JSON.parse(raw) : {};
+    const saved = readMine<{ preferences?: any } | null>(PROFILE, null);
+    if (before.current === undefined) before.current = saved;
+    const user = saved ?? {};
     const prefs = typeof user.preferences === 'string' ? JSON.parse(user.preferences) : user.preferences;
-    localStorage.setItem(PROFILE, JSON.stringify({ ...user, preferences: JSON.stringify({ ...prefs, units }) }));
+    writeMine(PROFILE, { ...user, preferences: JSON.stringify({ ...prefs, units }) });
     window.dispatchEvent(new Event('reprush:prefs'));
   };
+
+  // Units live in a person's profile, so there is nothing to switch for nobody.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => setSignedIn(account() !== null), []);
+  if (!signedIn) return <Note>Log in to try pounds.</Note>;
 
   return (
     <div className="flex flex-wrap gap-2">

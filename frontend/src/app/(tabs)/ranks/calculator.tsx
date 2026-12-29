@@ -9,6 +9,7 @@
  * onboarding makes for the first lift.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { readMine, writeMine } from '@/lib/account';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { ranksApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -48,13 +49,7 @@ interface Entry {
   saved: boolean;
 }
 
-function readHistory(): Entry[] {
-  try {
-    return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]') as Entry[];
-  } catch {
-    return [];
-  }
-}
+const readHistory = () => readMine<Entry[]>(HISTORY_KEY, []);
 
 export function CalculatorPanel({ onSaved }: { onSaved: () => void }) {
   // `weight` stays in kg — the picker is what changes units, not the state.
@@ -78,7 +73,7 @@ export function CalculatorPanel({ onSaved }: { onSaved: () => void }) {
   const [result, setResult] = useState<{ rank: Rank; e1rm: number } | null>(null);
   const [history, setHistory] = useState<Entry[]>([]);
 
-  // localStorage in an effect, not during render, so SSR and hydration agree.
+  // Phone storage in an effect, not during render, so SSR and hydration agree.
   useEffect(() => setHistory(readHistory()), []);
 
   const carousel = useMemo(
@@ -128,11 +123,7 @@ export function CalculatorPanel({ onSaved }: { onSaved: () => void }) {
       };
       const next = [entry, ...history].slice(0, HISTORY_MAX);
       setHistory(next);
-      try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-      } catch {
-        /* quota — the history is a convenience, not a record */
-      }
+      writeMine(HISTORY_KEY, next);
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'Could not work that out. Try again.');
     } finally {

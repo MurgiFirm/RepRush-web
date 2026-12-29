@@ -6,7 +6,8 @@
  * routes to the backend, and this file must import none of its siblings.
  */
 import axios from 'axios';
-import { getToken } from '../token';
+import { canSend, expireToken, getToken } from '../account';
+import { getActiveSession } from '../active-session';
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL + '/api',
@@ -17,6 +18,8 @@ const api = axios.create({
 // Attach the stored token as Authorization header
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
+    // The last lock on the queue: a queued write goes only as the person who made it.
+    if (config.headers?.['X-Idempotency-Key'] && !canSend()) return Promise.reject(new Error('its owner is not logged in'));
     const token = getToken();
     if (token) {
       config.headers = config.headers ?? {};
@@ -52,14 +55,33 @@ const PUBLIC_ROUTES = [
   '/sso-callback',
 ];
 
-const isPublicRoute = (path: string) =>
+export const isPublicRoute = (path: string) =>
   PUBLIC_ROUTES.some((r) => path === r || path.startsWith(`${r}/`));
 
+/** The login ran out: ask for it, then come back here. Never pulls anyone out of a running workout. */
+export function askForLogin() {
+  const { pathname, search } = window.location;
+  if (isPublicRoute(pathname) || pathname.startsWith('/workout/') || getActiveSession()) return;
+  window.location.href = `/login?again=1&next=${encodeURIComponent(pathname + search)}`;
+}
+
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    // A queued write is done only when our server says so. A gym's login page answers 200 as
+    // well, and counting that as sent loses the set for good. With no `response` on it, it waits.
+    if (res.config.headers?.['X-Idempotency-Key'] && (typeof res.data !== 'object' || res.data === null)) {
+      return Promise.reject(new Error('the answer was not from our server'));
+    }
+    return res;
+  },
   (err) => {
-    if (err.response?.status === 401 && typeof window !== 'undefined') {
-      if (!isPublicRoute(window.location.pathname)) window.location.href = '/login';
+    // A 401 means the login ran out, and nothing else.
+    if (err.response?.status === 401 && typeof window !== 'undefined' && !isPublicRoute(window.location.pathname)) {
+      // A late 401 for an older login must not end the new one.
+      if (err.config?.headers?.Authorization === `Bearer ${getToken()}`) expireToken();
+      // Logging out with a login that has run out is still just logging out.
+      // Log out also unsubscribes this phone from push, which must not turn into a login page either.
+      if (!['/auth/logout', '/push/unsubscribe'].includes(err.config?.url ?? '')) askForLogin();
     }
     return Promise.reject(err);
   },

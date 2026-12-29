@@ -30,9 +30,8 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSignIn } from '@clerk/nextjs';
-import { useAuth } from '@/lib/auth-context';
+import { ownPath, useAuth } from '@/lib/auth-context';
 import { authApi } from '@/lib/api';
-import { setToken } from '@/lib/token';
 import { Button } from '@/components/ui/button';
 import { clerkEnabled } from '@/components/auth/clerk-gate';
 import { DevLogin } from '@/components/auth/dev-login';
@@ -65,8 +64,7 @@ function LoginContent() {
 /** Where to land after signing in — `?next=` wins, then role, then home. */
 function useLanding() {
   const params = useSearchParams();
-  const next = params.get('next');
-  return (role?: string) => next || (role === 'admin' ? '/admin' : '/home');
+  return (role?: string) => ownPath(params.get('next')) || (role === 'admin' ? '/admin' : '/home');
 }
 
 function ClerkSignIn() {
@@ -110,8 +108,7 @@ function ClerkSignIn() {
       // account's password lives in our database, and its owner has no way to
       // tell the two apart, so the same form has to try both.
       try {
-        const legacy = await login(email.trim(), password);
-        router.replace(landing(legacy.role));
+        await login(email.trim(), password, (me) => landing(me.role));
         return;
       } catch (legacyErr: any) {
         setError(legacyErr?.response?.data?.message || clerkError(err, 'Check your email and password.'));
@@ -305,8 +302,7 @@ function PasswordOnly() {
     setBusy(true);
     setError('');
     try {
-      const me = await login(email.trim(), password);
-      router.replace(landing(me.role));
+      await login(email.trim(), password, (me) => landing(me.role));
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Login failed. Check your credentials.');
       setBusy(false);
@@ -345,8 +341,8 @@ function PasswordOnly() {
 /** v1's invite flow: `?token=` sets the first password on an invited account. */
 function Activate({ token }: { token: string }) {
   const params = useSearchParams();
-  const router = useRouter();
-  const next = params.get('next');
+  const { enter } = useAuth();
+  const landing = useLanding();
   const email = params.get('email');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -360,8 +356,7 @@ function Activate({ token }: { token: string }) {
     setError('');
     try {
       const res = await authApi.activate(token, password);
-      if (res.data.token) setToken(res.data.token);
-      router.replace(next || '/home');
+      enter(res.data, landing());
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Activation failed. The link may have expired.');
       setBusy(false);

@@ -10,10 +10,11 @@
  * seconds when the screen came back on. That is the whole reason this is a hook
  * and not four lines inside the session page.
  *
- * The deadline also lives in localStorage, so leaving the session screen — or
+ * The deadline also lives in phone storage, under its owner's name, so leaving the session screen — or
  * reloading it — does not lose the rest you are in the middle of.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { dropMine, readMine, writeMine } from '@/lib/account';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SkipForward, Timer } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -27,14 +28,8 @@ interface Stored {
 }
 
 const read = (): Stored | null => {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(KEY);
-    const v = raw ? (JSON.parse(raw) as Stored) : null;
-    return v && v.endsAt > Date.now() ? v : null;
-  } catch {
-    return null;
-  }
+  const v = readMine<Stored | null>(KEY, null);
+  return v && v.endsAt > Date.now() ? v : null;
 };
 
 export interface RestTimer {
@@ -54,7 +49,7 @@ export function useRestTimer(onFinish?: () => void): RestTimer {
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
-  // Read localStorage in an effect, never during render, so the server pass and
+  // Read phone storage in an effect, never during render, so the server pass and
   // the first client pass agree.
   useEffect(() => setState(read()), []);
 
@@ -85,21 +80,21 @@ export function useRestTimer(onFinish?: () => void): RestTimer {
       haptic([80, 60, 120]);
     }
     onFinishRef.current?.();
-    localStorage.removeItem(KEY);
+    dropMine(KEY);
     setState(null);
   }, [remaining, state]);
 
   const start = useCallback((seconds: number) => {
     if (!(seconds > 0)) return;
     const next = { endsAt: Date.now() + seconds * 1000, totalSec: seconds };
-    localStorage.setItem(KEY, JSON.stringify(next));
+    writeMine(KEY, next);
     setNow(Date.now());
     setState(next);
   }, []);
 
   const skip = useCallback(() => {
     finished.current = true;
-    localStorage.removeItem(KEY);
+    dropMine(KEY);
     setState(null);
   }, []);
 
@@ -107,7 +102,7 @@ export function useRestTimer(onFinish?: () => void): RestTimer {
     setState((prev) => {
       if (!prev) return prev;
       const next = { ...prev, endsAt: prev.endsAt + seconds * 1000, totalSec: prev.totalSec + seconds };
-      localStorage.setItem(KEY, JSON.stringify(next));
+      writeMine(KEY, next);
       return next;
     });
   }, []);

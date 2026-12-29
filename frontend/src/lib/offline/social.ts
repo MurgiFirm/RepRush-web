@@ -1,6 +1,6 @@
 /** The social writes that must survive no signal. */
 import { socialApi } from '../api';
-import { enqueue, getQueue, registerOp, resolveSessionId, setQueue, uid } from './core';
+import { enqueue, registerOp, removeOps, resolveSessionId, uid } from './core';
 
 type ReactOp = { id: string; kind: 'react'; sessionId: number; emoji: string | null };
 
@@ -15,7 +15,8 @@ type ReactOp = { id: string; kind: 'react'; sessionId: number; emoji: string | n
  */
 export function queueReaction(sessionId: number, emoji: string | null) {
   // Only the newest reaction to a post matters; an earlier queued one is noise.
-  setQueue(getQueue<ReactOp>().filter((op) => !(op.kind === 'react' && op.sessionId === sessionId)));
+  // One that was already sent stays: the server may have it, and this one goes after it.
+  removeOps<ReactOp & { tries?: number }>((op) => op.kind === 'react' && op.sessionId === sessionId && !op.tries);
   enqueue<ReactOp>({ id: uid(), kind: 'react', sessionId, emoji });
 }
 

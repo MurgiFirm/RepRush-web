@@ -13,6 +13,8 @@
  * otherwise a toggle would only take effect on the next session.
  */
 
+import { readMine, writeMine } from './account';
+
 const USER_CACHE_KEY = 'reprush_user_v1';
 
 /** Mirrors `DEFAULT_PREFERENCES` in `backend/src/profile/profile.service.ts`. */
@@ -31,10 +33,8 @@ const DEFAULTS = {
 export type Prefs = typeof DEFAULTS;
 
 export function getPrefs(): Prefs {
-  if (typeof window === 'undefined') return DEFAULTS;
   try {
-    const raw = localStorage.getItem(USER_CACHE_KEY);
-    const stored = raw ? JSON.parse(raw)?.preferences : null;
+    const stored = readMine<{ preferences?: unknown } | null>(USER_CACHE_KEY, null)?.preferences;
     // The column is a JSON *string* on the entity, so it arrives as one.
     const prefs = typeof stored === 'string' ? JSON.parse(stored) : stored;
     return prefs && typeof prefs === 'object' ? { ...DEFAULTS, ...prefs } : DEFAULTS;
@@ -45,18 +45,16 @@ export function getPrefs(): Prefs {
 
 /** Patch the cached copy so a flipped switch applies before the next `/auth/me`. */
 export function cachePref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
-  if (typeof window === 'undefined') return;
+  const user = readMine<{ preferences?: any } | null>(USER_CACHE_KEY, null);
+  if (!user) return;
+  let prefs = user.preferences ?? {};
   try {
-    const raw = localStorage.getItem(USER_CACHE_KEY);
-    if (!raw) return;
-    const user = JSON.parse(raw);
-    const stored = user?.preferences;
-    const prefs = typeof stored === 'string' ? JSON.parse(stored) : stored ?? {};
-    user.preferences = JSON.stringify({ ...prefs, [key]: value });
-    localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+    if (typeof prefs === 'string') prefs = JSON.parse(prefs);
   } catch {
-    /* storage blocked — the server still has it, it just applies a beat later */
+    prefs = {}; // a broken blob is replaced, not kept
   }
+  writeMine(USER_CACHE_KEY, { ...user, preferences: JSON.stringify({ ...prefs, [key]: value }) });
+  window.dispatchEvent(new Event('reprush:prefs'));
 }
 
 // ── haptics ─────────────────────────────────────────────────────────

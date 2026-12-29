@@ -28,30 +28,39 @@ function load(file, deps = {}) {
 const rules = load('nav-rules.ts');
 const verdict = rules.__selfcheck();
 
-/* saved.ts never throws (case 104), and keeps accounts apart. */
-const saved = load('saved.ts', { '@/lib/token': { getToken: () => globalThis.token ?? null } });
+/* saved.ts never throws (case 104), and keeps accounts apart, through the real account.ts. */
 const store = new Map();
 const storage = {
+  get length() { return store.size; },
+  key: (i) => [...store.keys()][i] ?? null,
   getItem: (k) => store.get(k) ?? null,
   setItem: (k, v) => store.set(k, v),
+  removeItem: (k) => store.delete(k),
 };
-globalThis.window = { localStorage: storage };
+globalThis.window = { localStorage: storage, addEventListener() {}, dispatchEvent() {} };
+const tokenFor = (id) => `x.${Buffer.from(JSON.stringify({ sub: id })).toString('base64')}.y`;
+const account = load('../../../lib/account.ts');
+const saved = load('saved.ts', { '@/lib/account': account });
+
 saved.writeSaved('a', 1);
 assert.equal(store.size, 0, 'no account, nothing written');
-assert.equal(saved.loginGone(), false, 'no profile is not a lost login');
-store.set('reprush_user_v1', '{"id":7}');
+assert.equal(saved.loginGone(), false, 'nobody is not a lost login');
+account.setToken(tokenFor(7));
 saved.writeSaved('ranks/me', { x: 1 });
 assert.deepEqual(saved.readSaved('ranks/me'), { x: 1 });
 assert.ok(store.has('reprush_load_v1/ranks/me:7'), 'the key carries the account');
-store.set('reprush_user_v1', '{"id":8}');
+account.expireToken();
+assert.equal(saved.loginGone(), true, 'an account with no token');
+assert.deepEqual(saved.readSaved('ranks/me'), { x: 1 }, 'a run-out login keeps the last answers');
+account.setToken(tokenFor(8));
 assert.equal(saved.readSaved('ranks/me'), undefined, 'another account sees nothing');
-assert.equal(saved.loginGone(), true, 'a profile with no token');
-globalThis.token = 't';
 assert.equal(saved.loginGone(), false);
+assert.ok(!store.has('reprush_load_v1/ranks/me:7'), 'and the first one’s answers are gone');
 storage.setItem = () => { throw new Error('full'); };
 saved.writeSaved('a', 1);
 storage.getItem = () => { throw new Error('off'); };
-assert.equal(saved.readSaved('a'), undefined);
-assert.equal(saved.loginGone(), false);
+assert.equal(saved.readSaved('a'), 1, 'a full phone still has it in memory');
+assert.equal(saved.readSaved('never'), undefined);
+assert.equal(typeof saved.loginGone(), 'boolean', 'storage switched off must not throw');
 
 console.log(verdict);

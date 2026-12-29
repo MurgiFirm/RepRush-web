@@ -10,13 +10,12 @@ import { useSearchParams } from 'next/navigation';
 import { Bone, Loaded, Screen, SegmentedTabs, TopBar, useGo } from '@/components/kit';
 import RankHelp from '@/components/strength/rank-help';
 import Body from '@/components/strength/ranks/body';
+import League from '@/components/strength/ranks/league';
 import Lifts from '@/components/strength/ranks/lifts';
+import Stats from '@/components/strength/ranks/stats';
 import { useRanks } from '@/components/strength/ranks/use-ranks';
 import You from '@/components/strength/ranks/you';
 import { rankTab, type RankTab } from '@/lib/rank-screens';
-import { AnalysisPanel } from './analysis';
-import { LeaguesPanel } from './leagues';
-import type { Overview } from './types';
 
 const TABS: { value: RankTab; label: string }[] = [
   { value: 'you', label: 'You' },
@@ -55,13 +54,13 @@ function Ranks() {
     >
       {/* The league is about other people and asks for itself. */}
       {tab === 'league' ? (
-        <LeaguesPanel />
+        <League />
       ) : tab === 'calc' ? null : (
         <Loaded from={ranks} what="your ranks" bones={<><Bone h={360} /><Bone h={220} /></>}>
           {(data) =>
             tab === 'body' ? <Body data={data} />
               : tab === 'lifts' ? <Lifts lifts={data.exercises} />
-              : tab === 'stats' ? <AnalysisPanel data={data as unknown as Overview} />
+              : tab === 'stats' ? <Stats data={data} />
               : <You data={data} />
           }
         </Loaded>

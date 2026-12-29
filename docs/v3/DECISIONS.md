@@ -57,3 +57,7 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 51 | "Couldn’t refresh" lines hide while offline | One offline line at the top says it once, not once per card |
 | 52 | The comment box is one line, not F-E1’s growing box | The design picture |
 | 53 | A post’s top bar uses the first name ("Nia’s workout") | A full name does not fit beside two buttons |
+| 54 | "Rank another lift" is the red button, not the line button F-D3 names | Decision 39: the picture shows it red. It is a line button only under the "add your size" card, which has the screen's red one |
+| 55 | Empty placement places and a predicted rank draw the grey "?" plate | The design picture |
+| 56 | A Titan card is painted a shade lighter than Titan red | Small ink words are not readable on the true red |
+| 57 | `/ranks/calculator` shows the old calculator until F-D5 | Every "Rank a lift" button works today |

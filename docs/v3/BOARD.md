@@ -43,6 +43,15 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 | Director | Replayed writes get their first answer | merged |
 | B, C, D, E | Screen briefs (`F-*`) | brief |
 
+## Android app (`mobile/`, branch `v3-m`)
+
+**Owner, 29 December: build the app's frontends.** Web work is paused; F-B9 is half written and uncommitted in `a`.
+All 199 designed screens are in the app, converted by `mobile/tools/design.js`, with the design's navigation,
+working fields, dials, rulers, age wheel and hold-to-commit, and a live workout. Sample data only, nothing saved.
+Checked in the app's browser build; not yet on the emulator (the Device panel needs ffmpeg).
+Next: make screens real one by one, main path first (builder and picker change the workout, the finish screens
+show its real numbers), then lists and toggles that change what you see.
+
 ## Build order for the screens
 
 1. **Owner, 29 December: one task at a time, no multi-agent runs.** Next: the order below, screens first. Done: A2, A3, A4, F-A0 (with commit 1 of P1-A6), F-A1, F-E0, F-D2, F-E1, F-D3, F-D4, F-B1, F-D5, F-B0, F-B2 (with `usePrefs` from commit 2 of P1-A6; log out and the account watch are still to do), P1-B3, A1, F-D1, F-D0, offline start-up, F-E5, F-D7. Waiting: robot (`b`). The new Home and Profile fit at 320 px and at 200% text.

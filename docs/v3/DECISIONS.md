@@ -70,3 +70,4 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 64 | Until their pages are drawn: History and Calendar open the old progress page, Rewards the old quests panel, Titles the old inventory | Every door on Profile has to lead somewhere |
 | 65 | The gear and "Privacy and safety" open the old settings at `/profile/settings` | `/settings` is not built yet |
 | 66 | The Totals card on Profile writes its three figures one size smaller | The design has no Totals card, and three large figures do not fit a phone |
+| 67 | A supplement you already keep under the name Creatine stays in your list beside the creatine card; a new one by that name is refused | It is your own record, so it is not hidden |

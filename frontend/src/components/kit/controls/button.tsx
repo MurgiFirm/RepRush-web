@@ -66,16 +66,16 @@ export function Button({ children, kind = 'rush', size = 'big', icon, grow, disa
         'k-press kc-btn relative flex shrink-0 max-w-full select-none items-center justify-center text-center [overflow-wrap:anywhere] font-black leading-tight',
         // Heights are minimums: the padding is for a label that wraps.
         size === 'big'
-          ? 'min-h-14 rounded-btn px-5 py-2 text-[1.0625rem]'
+          ? 'min-h-14 rounded-btn px-[20px] py-2 text-[1.0625rem]'
           // Looks 40 px tall; the pseudo-element keeps the target at 44.
-          : 'min-h-10 rounded-small px-3.5 py-1.5 text-sm after:absolute after:inset-x-0 after:-inset-y-0.5',
+          : 'min-h-10 rounded-small px-[14px] py-1.5 text-sm after:absolute after:inset-x-0 after:-inset-y-0.5',
         disabled ? 'bg-raise text-mute' : KINDS[kind],
         // 5 px more below, so the label is centred above the hard edge.
         !disabled && hard && (size === 'big' ? 'pb-[13px]' : 'pb-[11px]'),
         grow && 'min-w-0 flex-1',
       )}
     >
-      <span className={cn('flex min-w-0 items-center justify-center gap-2.5', spin && 'opacity-0')}>
+      <span className={cn('flex min-w-0 items-center justify-center gap-[10px]', spin && 'opacity-0')}>
         {icon && <Icon name={icon} size={20} />}
         <span className="min-w-0">{children}</span>
       </span>

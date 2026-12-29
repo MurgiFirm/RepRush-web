@@ -123,7 +123,7 @@ function Lead({ lead }: { lead?: IconName | ReactNode }) {
 function Words({ title, sub, id, danger }: { title: ReactNode; sub?: ReactNode; id?: string; danger?: boolean }) {
   return (
     <span className="flex min-w-0 flex-[1_1_min(5.5rem,100%)] flex-col [overflow-wrap:anywhere]">
-      <span id={id && `${id}-title`} className={cn('line-clamp-2 font-bold', danger && 'text-rush-text')}>{title}</span>
+      <span id={id && `${id}-title`} className={cn('line-clamp-2 font-bold leading-[1.4]', danger && 'text-rush-text')}>{title}</span>
       {sub && <span id={id && `${id}-sub`} className="t-s line-clamp-2 text-mute">{sub}</span>}
     </span>
   );

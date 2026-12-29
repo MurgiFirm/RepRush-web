@@ -86,8 +86,7 @@ export function SwitchControl({
       className={cn('flex shrink-0 select-none items-center rounded-full', className)}
     >
       <span className={cn('relative block h-[32px] w-[52px] overflow-hidden rounded-full bg-raise', disabled && 'opacity-50')}>
-        {/* The off border and the on colour cross-fade over the track. */}
-        <span className="kc-fade absolute inset-0 rounded-full border-2 border-line" />
+        {/* The on colour cross-fades over the track. */}
         <span className={cn('kc-fade absolute inset-0 rounded-full bg-done', shown ? 'opacity-100' : 'opacity-0')} />
         <motion.span
           initial={false}

@@ -59,7 +59,7 @@ function Card<V>({
       onFocus={onFocus}
       onClick={press.run}
       className={cn(
-        'kc-scale relative flex min-h-16 w-full select-none items-center gap-3 rounded-card border-2 bg-surface px-4 py-3 text-left [overflow-wrap:anywhere]',
+        'kc-scale relative flex min-h-16 w-full select-none items-center gap-[12px] rounded-card border-2 bg-surface px-[16px] py-3 text-left [overflow-wrap:anywhere]',
         locked ? 'border-dashed border-line' : 'border-line',
       )}
     >
@@ -73,12 +73,12 @@ function Card<V>({
         <span className="relative flex"><Icon name={icon} size={26} /></span>
       ) : null}
       <span className="relative flex min-w-0 flex-1 flex-col">
-        <span className={cn('font-black', locked && 'text-mute')}>{title}</span>
+        <span className={cn('font-black leading-[1.4]', locked && 'text-mute')}>{title}</span>
         {sub && <span className="t-s text-mute">{sub}</span>}
         {locked && <span className="t-s text-mute">{locked}</span>}
       </span>
       {on && !locked && (
-        <motion.span {...pop()} aria-hidden className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rush text-ink">
+        <motion.span {...pop()} aria-hidden className="relative flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full bg-rush text-ink">
           <Icon name="check" size={18} />
         </motion.span>
       )}

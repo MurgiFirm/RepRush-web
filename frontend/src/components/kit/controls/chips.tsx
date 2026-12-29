@@ -2,11 +2,12 @@
 /**
  * Chips: one alone, a row to choose one from, or a set to choose many from.
  *
- * Load-bearing: the chosen fill is a layer that fades, and the role says which
- * kind of choice it is (radio or pressed), which is all a screen reader hears.
+ * Load-bearing: in a row of one choice the fill slides to the chosen chip, else
+ * it fades; the role says which kind of choice it is (radio or pressed), which is
+ * all a screen reader hears.
  */
 import { motion } from 'framer-motion';
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { IconName } from '../types';
 import { Icon } from '../base/icon';
@@ -26,10 +27,14 @@ const face = (on: boolean | undefined, wrap: boolean) =>
     on ? 'text-page' : 'text-fg',
   );
 
-function Face({ on, icon, children }: { on?: boolean; icon?: IconName; children: ReactNode }) {
+function Face({ on, icon, pill, children }: { on?: boolean; icon?: IconName; pill?: string; children: ReactNode }) {
   return (
     <>
-      <span aria-hidden className={cn('kc-fade absolute -inset-0.5 rounded-[1.125rem] bg-fg', on ? 'opacity-100' : 'opacity-0')} />
+      {pill ? (
+        on && <motion.span aria-hidden layoutId={pill} transition={snap()} className="absolute -inset-0.5 rounded-[1.125rem] bg-fg" />
+      ) : (
+        <span aria-hidden className={cn('kc-fade absolute -inset-0.5 rounded-[1.125rem] bg-fg', on ? 'opacity-100' : 'opacity-0')} />
+      )}
       {icon && <span className="relative flex"><Icon name={icon} size={16} /></span>}
       <span className="relative min-w-0">{children}</span>
     </>
@@ -38,18 +43,20 @@ function Face({ on, icon, children }: { on?: boolean; icon?: IconName; children:
 
 /** A chip with its own tap lock, so two chips tapped quickly both answer. */
 function Tap({
-  onPress, on, icon, wrap, ticked, children, ...rest
+  onPress, on, icon, wrap, ticked, pill, children, ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   onPress: () => void;
   on?: boolean;
   icon?: IconName;
   wrap: boolean;
   ticked?: boolean;
+  /** Shared by a row, so the fill travels between its chips. */
+  pill?: string;
 }) {
   const press = usePress({ onPress: () => { feel('tick'); onPress(); } });
   return (
     <button {...rest} type="button" data-kc-item onClick={press.run} className={face(on, wrap)}>
-      <Face on={on} icon={ticked ? undefined : icon}>
+      <Face on={on} pill={pill} icon={ticked ? undefined : icon}>
         <span className="flex items-center gap-1.5">
           {ticked && <motion.span {...pop()} className="flex"><Icon name="check" size={16} /></motion.span>}
           {children}
@@ -80,6 +87,7 @@ export function ChipRow<V>({
   wrap?: boolean;
 }) {
   const row = useRef<HTMLDivElement>(null);
+  const pill = useId();
   const seen = useRef(false);
   const chosen = items.findIndex((i) => i.value === value);
 
@@ -100,7 +108,9 @@ export function ChipRow<V>({
   }, [chosen, wrap]);
 
   return (
-    <div
+    // `layoutScroll`: the pill lands right after a sideways scroll.
+    <motion.div
+      layoutScroll
       ref={row}
       role="radiogroup"
       aria-label={label}
@@ -116,12 +126,13 @@ export function ChipRow<V>({
           on={i === chosen}
           icon={item.icon}
           wrap={wrap}
+          pill={pill}
           onPress={() => onChange(item.value)}
         >
           {item.label}
         </Tap>
       ))}
-    </div>
+    </motion.div>
   );
 }
 

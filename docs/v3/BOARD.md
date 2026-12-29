@@ -19,7 +19,7 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 |---|---|---|
 | A | A1 colours, fonts, themes, logo, art | merged |
 | A | A2 controls | merged |
-| A | A3 sheets, bars, shell | building |
+| A | A3 sheets, bars, shell | merged |
 | A | A4 plates, charts, Rep | building |
 | A | A5 settings, delete, export (server) | parked |
 | A | A6 accounts and preferences on the phone | brief |
@@ -45,7 +45,7 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 
 ## Build order for the screens
 
-1. Building now: A3 (`a2`), A4 (`d`), F-A0 (`c`). Done too: A2. Waiting for a slot: F-E0 (`e`), robot (`b`). Done: P1-B3, A1, F-D1, F-D0, offline start-up.
+1. **Owner, 29 December: one task at a time, no multi-agent runs.** Next: A4 (half done in `d`), then F-A0 (half done in `c`), then F-E0 (half done in `e`). Done too: A2, A3. Waiting for a slot: F-E0 (`e`), robot (`b`). Done: P1-B3, A1, F-D1, F-D0, offline start-up.
 2. After A1: A2, A3, A4 side by side. After F-A0 and P1-B3: F-B0.
 3. After the kit and F-A0: F-A1 (the new shell), A6 commit 2, F-E3.
 4. After F-A1: F-B1, F-D2, F-D3, F-D7, F-E1, F-E5.

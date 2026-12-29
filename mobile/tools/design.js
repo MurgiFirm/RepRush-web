@@ -170,6 +170,42 @@ function runs(node, inherited) {
 
 const clean = (o) => (Object.keys(o).length ? o : undefined);
 
+/** The words inside a node, and whether they are drawn muted. */
+const said = (n) => (n.tag === '#' ? n.text : n.kids.map(said).join('')).trim();
+const muted = (n) => /(^| )m( |$)/.test(n.a.class || '') || n.kids.some(muted);
+const has = (n, cls) => cls.split(' ').every((c) => (n.a.class || '').split(' ').includes(c));
+
+/** The drawn controls the app makes work. Keys name what was typed, so it stays put. */
+function control(node, screen) {
+  const css = node.a.style || '';
+  const key = (label) => (label === 'Your name' ? 'name' : `${screen.id}:${label || screen.inputs++}`);
+  if (has(node, 'row ac') && /height:5[26]px;border-radius:16px;background:var\(--surface\)/.test(css)) {
+    const span = node.kids.find((k) => k.tag !== 'svg');
+    const value = span ? said(span) : '';
+    const hint = span && muted(span);
+    const search = css.includes('height:52px');
+    const input = { value: hint ? '' : value.replace(/•+/, '••••••••'), hint: hint ? value : undefined, secret: value.startsWith('•') ? 1 : undefined };
+    return { input, search, key };
+  }
+  if (has(node, 'card') && node.kids.length === 1 && node.kids[0].tag === 'span' && muted(node.kids[0]) && (/height:1\d\dpx/.test(css) || has(node, 'f1'))) {
+    const value = said(node.kids[0]);
+    // What a note already says stays as its text; a question becomes the hint.
+    const isHint = /\?|^Say something/.test(value);
+    return { note: { value: isHint ? '' : value, hint: isHint ? value : undefined, lines: 1, bare: 1, key: key('note') } };
+  }
+  if (has(node, 'card f1 ac') && node.kids.length === 3 && node.kids[2].kids.filter((k) => has(k, 'ico')).length === 2) {
+    const label = said(node.kids[0]);
+    return { dial: { label, value: Number(said(node.kids[1].kids[0])), unit: node.kids[1].kids[1] ? said(node.kids[1].kids[1]) : '', key: key(label) } };
+  }
+  if (has(node, 'col ac g16') && node.kids.length === 3 && node.kids[2].kids.length === 29) {
+    const units = node.kids[0].kids.map(said);
+    return { ruler: { value: Number(said(node.kids[1].kids[0])), unit: said(node.kids[1].kids[1]), units, key: key(screen.id === 'height' ? 'height' : 'measure') } };
+  }
+  if (screen.id === 'age' && has(node, 'col ac g8') && node.kids.length === 5) return { wheel: { value: 24, key: 'age' } };
+  if (screen.id === 'commit' && node.tag === 'svg' && node.a.width === '320') return { ring: 1 };
+  return null;
+}
+
 function convert(node, inherited, parentFlex, screen) {
   if (node.tag === '#') return { t: [node.text.trim()], s: inherited };
   const st = styleOf(node);
@@ -182,6 +218,22 @@ function convert(node, inherited, parentFlex, screen) {
   if (box.width === 390) box.width = '100%';
   const go = node.a['data-go'];
   if (go && ids.has(go)) out.go = go;
+
+  const ctl = control(node, screen);
+  if (ctl?.ring) return { ring: 1, v: { position: 'absolute', left: 5, top: 50 } };
+  if (ctl?.dial) return { dial: ctl.dial, v: box };
+  if (ctl?.ruler) return { ruler: ctl.ruler };
+  if (ctl?.wheel) return { wheel: ctl.wheel };
+  if (ctl?.note) return { v: { ...box, flexDirection: 'row' }, c: [{ input: ctl.note }] };
+  if (ctl?.input) {
+    const label = screen.label;
+    ctl.input.key = ctl.key(label);
+    screen.label = undefined;
+    if (!ctl.search) return { input: ctl.input, v: box.flex ? { flex: box.flex } : undefined };
+    // A search box keeps its drawn frame and icons; only the words become a box to type in.
+    return { v: { ...box, flexDirection: 'row' }, c: node.kids.map((kid) => (kid.tag === 'svg' ? convert(kid, text, 'row', screen) : { input: { ...ctl.input, bare: 1 } })) };
+  }
+  if (node.tag === 'span' && /(^| )s w9( |$)/.test(node.a.class || '')) screen.label = said(node);
 
   if (node.tag === 'svg') {
     out.svg = node.xml.replace(/ style="[^"]*"/g, '').replace(/ (xmlns|ox|role|aria-label|alt|data-[a-z-]+)="[^"]*"/g, '');
@@ -234,6 +286,7 @@ function convert(node, inherited, parentFlex, screen) {
   // Columns of a small chart grow up from the floor.
   if (box.borderRadius === 4 && typeof box.height === 'number' && box.flex === 1) out.grow = 1;
   if (st.names.includes('btn')) out.btn = box.borderBottomWidth === 5 ? 'drop' : 'flat';
+  if (screen.id === 'commit' && st.names.includes('btn')) out.hold = 1;
   if (st.names.includes('chip')) out.chip = st.names.includes('on') ? 1 : 0;
 
   out.v = clean(box);
@@ -283,6 +336,7 @@ for (const s of L) {
   // The design draws a fake status bar; the phone has a real one.
   if (kids[0]?.a.style?.startsWith('height:44px;padding:0 28px')) kids = kids.slice(1);
   const scr = { name: s.name, flow: s.flow, bg: st.box.backgroundColor || '$bg', head: [], body: [], foot: [] };
+  Object.defineProperties(scr, { id: { value: s.id }, inputs: { value: 0, writable: true }, label: { value: undefined, writable: true } });
   const sheet = st.box.backgroundColor === '#0D0C11' && kids.some((n) => /border-top-left-radius:28px/.test(n.a.style || ''));
   if (sheet) scr.sheet = true;
   // Top rows stay put, the footer and tab bar stay at the bottom, and the middle scrolls.

@@ -7,7 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { all, TabBar, useGo } from '../frame';
 import { useTheme, type Colors } from '../theme';
-import { Draw, Nav, Page, type Node } from './render';
+import { useSharedValue } from 'react-native-reanimated';
+import { Nav } from './context';
+import { Draw, Page, type Node } from './render';
 
 export type Screen = { name: string; flow: string; bg: string; sheet?: boolean; head: Node[]; body: Node[]; foot: (Node & { tabs?: string })[] };
 
@@ -17,7 +19,8 @@ export const tone = (c: Colors, v: string) => (v[0] === '$' ? c[v.slice(1) as ke
 export function Choices({ id, children }: { id: string; children: React.ReactNode }) {
   const go = useGo(id);
   const [picked, setPicked] = useState<Record<number, number>>({});
-  return <Nav.Provider value={{ go, picked, pick: (g, i) => setPicked((p) => ({ ...p, [g]: i })) }}>{children}</Nav.Provider>;
+  const hold = useSharedValue(0);
+  return <Nav.Provider value={{ id, go, hold, picked, pick: (g, i) => setPicked((p) => ({ ...p, [g]: i })) }}>{children}</Nav.Provider>;
 }
 
 function Body({ id }: { id: string }) {

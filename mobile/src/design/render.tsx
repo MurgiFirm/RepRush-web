@@ -5,7 +5,10 @@
  * same press, entrance and fill movements without a line per screen.
  * Load-bearing: a `go` is a tap that travels; `pick` is a choice held on the screen.
  */
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Nav } from './context';
+import { Dial, Field, HoldRing, Ruler, Wheel, type DialSpec, type InputSpec, type RulerSpec, type WheelSpec } from './inputs';
+import { useValue } from '../store';
 import { Image, Pressable, Text, useWindowDimensions, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -19,12 +22,11 @@ export type Node = {
   v?: Record<string, any>; c?: Node[]; t?: Run[]; s?: TextLook; img?: string; svg?: string; w?: number; h?: number; color?: string;
   go?: string; back?: 1; btn?: 'drop' | 'flat'; chip?: 0 | 1; bar?: { v: number; color: string }; toggle?: boolean; rays?: 1; grow?: 1;
   pick?: { g: number; i: number; on?: 1; tick?: Node };
+  input?: InputSpec; dial?: DialSpec; ruler?: RulerSpec; wheel?: WheelSpec; ring?: 1; hold?: 1;
 };
 type TextLook = { color: string; weight: number; size: number; font: 'head' | 'body'; lh?: number; align?: 'left' | 'center' | 'right'; nowrap?: boolean; spacing?: number };
 type Run = string | { s: TextLook; t: Run[] };
 
-/** What the screen around a node gives it: where a tap goes, and what has been chosen. */
-export const Nav = createContext<{ go: (to: string, back?: boolean) => void; picked: Record<number, number>; pick: (g: number, i: number) => void }>({ go: () => {}, picked: {}, pick: () => {} });
 /** A chosen chip turns its words the other way round. */
 const Ink = createContext<string | null>(null);
 
@@ -53,8 +55,9 @@ function words(c: Colors, s: TextLook, ink: string | null): TextStyle {
   };
 }
 
-const runs = (c: Colors, list: Run[], ink: string | null): ReactNode[] =>
-  list.map((r, i) => (typeof r === 'string' ? r : <Text key={i} style={words(c, r.s, ink)}>{runs(c, r.t, ink)}</Text>));
+// The design's lifter is called Sam; once you have typed your name it is yours.
+const runs = (c: Colors, list: Run[], ink: string | null, name: string): ReactNode[] =>
+  list.map((r, i) => (typeof r === 'string' ? r.replace(/\bSam\b/g, name) : <Text key={i} style={words(c, r.s, ink)}>{runs(c, r.t, ink, name)}</Text>));
 
 const BOXY = ['backgroundColor', 'borderWidth', 'borderTopWidth', 'height', 'minHeight', 'paddingTop', 'paddingBottom'];
 
@@ -102,11 +105,12 @@ function Switcher({ on }: { on: boolean }) {
 function Words({ n, entering }: { n: Node; entering?: any }) {
   const { c } = useTheme();
   const ink = useContext(Ink);
+  const [typed] = useValue('name', 'Sam');
   const v = look(c, n.v);
   const boxed = n.v && BOXY.some((k) => k in n.v!);
   const text = (
     <Text numberOfLines={n.s!.nowrap ? 1 : undefined} style={[words(c, n.s!, ink), boxed ? null : (v as TextStyle)]}>
-      {runs(c, n.t!, ink)}
+      {runs(c, n.t!, ink, typed.trim() || 'Sam')}
     </Text>
   );
   if (boxed) return <Animated.View entering={entering} style={[{ justifyContent: 'center' }, v]}>{text}</Animated.View>;
@@ -132,6 +136,25 @@ function Chips({ n, entering }: { n: Node; entering?: any }) {
   );
 }
 
+/** Press and hold: the ring fills, and only a full ring goes on. */
+function Hold({ n, entering }: { n: Node; entering?: any }) {
+  const { c } = useTheme();
+  const { go, hold } = useContext(Nav);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const down = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (hold) hold.value = withTiming(1, { duration: 1200, easing: Easing.linear });
+    timer.current = setTimeout(() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); go(n.go!); }, 1200);
+  };
+  const up = () => { clearTimeout(timer.current); if (hold) hold.value = withTiming(0, { duration: 200 }); };
+  return (
+    <Tappable entering={entering} accessibilityRole="button" accessibilityHint="Press and hold" onPressIn={down} onPressOut={up} style={look(c, n.v)}>
+      {n.c!.map((k, j) => <Draw key={j} n={k} />)}
+    </Tappable>
+  );
+}
+
 export function Draw({ n, i, stagger }: { n: Node; i?: number; stagger?: boolean }) {
   const { c } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -139,6 +162,12 @@ export function Draw({ n, i, stagger }: { n: Node; i?: number; stagger?: boolean
   const ink = useContext(Ink);
   const entering = stagger ? enter(i) : undefined;
 
+  if (n.input) return <View style={n.input.bare ? { flex: 1, alignSelf: 'stretch' } : look(c, n.v)}><Field spec={n.input} /></View>;
+  if (n.dial) return <Dial spec={n.dial} style={{ ...look(c, n.v), alignItems: 'center', gap: 8 }} />;
+  if (n.ruler) return <Ruler spec={n.ruler} />;
+  if (n.wheel) return <Wheel spec={n.wheel} />;
+  if (n.ring) return <HoldRing style={look(c, n.v)} />;
+  if (n.hold) return <Hold n={n} entering={entering} />;
   if (n.t) {
     if (!n.go) return <Words n={n} entering={entering} />;
     return <Tap entering={entering} onPress={() => go(n.go!, !!n.back)} style={{}}><Words n={n} /></Tap>;

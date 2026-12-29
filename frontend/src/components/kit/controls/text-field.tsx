@@ -45,6 +45,8 @@ export type TextFieldProps = {
   autoComplete?: string;
   autoFocus?: boolean;
   onSubmit?: () => void;
+  /** The label is only read out: the placeholder says what the field is for. */
+  hideLabel?: boolean;
 };
 
 export function TextField(props: TextFieldProps) {
@@ -123,7 +125,7 @@ export function TextField(props: TextFieldProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <label htmlFor={id} className="t-s font-black [overflow-wrap:anywhere]">{label}</label>
+      <label htmlFor={id} className={cn('t-s font-black [overflow-wrap:anywhere]', props.hideLabel && 'sr-only')}>{label}</label>
       <div className="relative">
         {lines > 1 ? (
           <textarea {...shared} rows={lines} className={cn(shared.className, 'block resize-none py-3.5')} />

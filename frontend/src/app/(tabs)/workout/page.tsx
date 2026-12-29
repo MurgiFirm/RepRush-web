@@ -11,9 +11,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
-  ChevronDown, ChevronLeft, GripVertical, MoreVertical, Play, Plus, RefreshCw, Repeat, Trash2, X,
+  ChevronDown, ChevronLeft, GripVertical, MoreVertical, Play, Plus, RefreshCw, Repeat, Trash2, X, HelpCircle,
 } from 'lucide-react';
-import { workoutsApi, ranksApi } from '@/lib/api';
+import { workoutsApi } from '@/lib/api';
 import { queueStartSession, flushOutbox, resolveSessionId } from '@/lib/offline';
 import { MUSCLE_BY_ID, type MuscleId } from '@/lib/muscles';
 import { spring } from '@/lib/motion';
@@ -25,13 +25,12 @@ import { EmptyState } from '@/components/ui/display';
 import { Sheet } from '@/components/ui/sheet';
 import { Bodygraph } from '@/components/art/bodygraph';
 import { RoutineChooser } from './chooser';
-import {
-  ExercisePicker,
-  Thumb,
-  useCatalog,
-  type CatalogExercise,
-  type PickerContext,
-} from '@/components/workout/exercise-picker';
+import { Thumb, useCatalog, type CatalogExercise } from '@/components/workout/exercise-picker';
+import LiftHowTo from '@/components/workout/lifts/lift-howto';
+import LiftPicker from '@/components/workout/lifts/lift-picker';
+import LiftSwap from '@/components/workout/lifts/lift-swap';
+import { toast } from '@/components/kit/shell/toast';
+import type { Lift } from '@/lib/workout/lifts';
 import OldFrame from '@/components/layout/old-frame';
 
 // ── types (mirrors backend/src/workouts/generator.ts) ────────────────
@@ -114,6 +113,7 @@ function ExerciseRow({
   last: boolean;
 }) {
   const [menu, setMenu] = useState(false);
+  const [howTo, setHowTo] = useState(false);
   const u = useUnits();
   const working = ex.sets.filter((s) => !s.isWarmup);
   const top = working[0];
@@ -151,6 +151,7 @@ function ExerciseRow({
 
       <Sheet open={menu} onOpenChange={setMenu} title={ex.name}>
         <div className="space-y-2 pb-2">
+          <MenuItem icon={<HelpCircle size={18} />} label="How to do it" onClick={() => { setMenu(false); setHowTo(true); }} />
           <MenuItem icon={<Repeat size={18} />} label="Swap exercise" onClick={() => { setMenu(false); onSwap(); }} />
           <MenuItem icon={<RefreshCw size={18} />} label={`Rest — ${fmtRest(ex.restSec)}`} onClick={() => { setMenu(false); onRest(); }} />
           <MenuItem
@@ -173,6 +174,7 @@ function ExerciseRow({
           />
         </div>
       </Sheet>
+      <LiftHowTo open={howTo} onClose={() => setHowTo(false)} liftId={ex.exerciseId} name={ex.name} />
     </li>
   );
 }
@@ -221,7 +223,6 @@ function OldWorkoutBuilderPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [ranks, setRanks] = useState<PickerContext['ranks']>();
 
   // Picker state: null = closed, otherwise the index being swapped (-1 = append).
   const [picking, setPicking] = useState<number | null>(null);
@@ -289,22 +290,9 @@ function OldWorkoutBuilderPage() {
     setError(false);
   };
 
-  useEffect(() => {
-    ranksApi
-      .exercises()
-      .then((r) =>
-        setRanks(
-          Object.fromEntries(
-            (r.data ?? []).map((e: any) => [e.exerciseId, { rank: e.rank, sets: e.sets }]),
-          ),
-        ),
-      )
-      .catch(() => {});
-  }, []);
-
   /** Turn a catalog entry into a planned exercise, reusing the plan's shape. */
   const planFor = useCallback(
-    (cat: CatalogExercise, like?: PlannedExercise): PlannedExercise => {
+    (cat: Lift, like?: PlannedExercise): PlannedExercise => {
       const sets = like?.sets.length ?? 3;
       const reps = Math.round((cat.repMin + cat.repMax) / 2);
       return {
@@ -331,6 +319,25 @@ function OldWorkoutBuilderPage() {
 
   const mutate = (fn: (list: PlannedExercise[]) => PlannedExercise[]) =>
     setPlan((p) => (p ? { ...p, exercises: fn(p.exercises) } : p));
+
+  // The old session keys its sets by lift, so one lift twice would share them.
+  // shortcut: the new live workout lifts this.
+  const put = (lift: Lift, at: number) => {
+    if (plan?.exercises.some((e) => e.exerciseId === lift.id)) return void toast('That one is already in the workout.');
+    mutate((l) => (at >= 0 ? l.map((e, j) => (j === at ? planFor(lift, e) : e)) : [...l, planFor(lift)]));
+  };
+
+  // What the swap sheet is about. Kept after it closes, so it can slide away.
+  const last = useRef<Lift | null>(null);
+  const target = picking != null && picking >= 0 ? plan?.exercises[picking] : undefined;
+  if (target) {
+    last.current = (byId[target.exerciseId] as Lift | undefined) ?? {
+      id: target.exerciseId, name: target.name, primary: [target.primaryMuscle], secondary: [],
+      equipment: target.equipment, level: 'intermediate', mechanic: target.mechanic, category: 'strength',
+      repMin: 8, repMax: 12, restSec: target.restSec, image: null,
+    };
+  }
+  const swapped = last.current;
 
   const start = async () => {
     if (!plan?.exercises.length || starting) return;
@@ -484,22 +491,23 @@ function OldWorkoutBuilderPage() {
         </div>
       )}
 
-      <ExercisePicker
-        open={picking !== null}
-        onOpenChange={(v) => !v && setPicking(null)}
-        context={{ ranks }}
-        muscle={picking != null && picking >= 0 ? plan?.exercises[picking]?.primaryMuscle : undefined}
-        excludeIds={plan?.exercises.map((e) => e.exerciseId) ?? []}
-        onPick={(cat) => {
-          const at = picking;
-          setPicking(null);
-          mutate((l) =>
-            at != null && at >= 0
-              ? l.map((e, j) => (j === at ? planFor(cat, e) : e))
-              : [...l, planFor(cat)],
-          );
-        }}
+      <LiftPicker
+        open={picking !== null && picking < 0}
+        onClose={() => setPicking(null)}
+        title="Add exercise"
+        onPick={(lift) => put(lift, -1)}
       />
+      {swapped && (
+        <LiftSwap
+          open={picking !== null && picking >= 0}
+          onClose={() => setPicking(null)}
+          lift={swapped}
+          restSec={plan!.exercises[picking!]?.restSec ?? swapped.restSec}
+          onPick={(lift) => put(lift, picking!)}
+          onRest={() => setRestFor(picking)}
+          onRemove={() => mutate((l) => l.filter((_, j) => j !== picking))}
+        />
+      )}
 
       <Sheet
         open={restFor !== null}

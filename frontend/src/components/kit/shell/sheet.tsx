@@ -11,7 +11,7 @@
  */
 import { forwardRef, useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import * as Radix from '@radix-ui/react-dialog';
-import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, type MotionValue } from 'framer-motion';
+import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, type MotionValue, PresenceContext } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { Pose } from '../types';
 import { fade, lessMotion, rise } from '../base/motion';
@@ -52,6 +52,7 @@ type LayerProps = {
   open: boolean;
   request: () => void;
   art?: ReactNode;
+  tall?: boolean;
   panel: RefObject<HTMLDivElement>;
   y?: MotionValue<number>;
   children: ReactNode;
@@ -84,7 +85,7 @@ function Layer({ open, request, ...surface }: LayerProps) {
 type SurfaceProps = Omit<LayerProps, 'open' | 'request'> & { onOutside: () => void; onReturn: () => void };
 
 // The portal hands its child a ref.
-const Surface = forwardRef<HTMLDivElement, SurfaceProps>(function Surface({ art, panel, y, children, onOutside, onReturn }, ref) {
+const Surface = forwardRef<HTMLDivElement, SurfaceProps>(function Surface({ art, tall, panel, y, children, onOutside, onReturn }, ref) {
   const present = useIsPresent();
   const wide = useMedia('(min-width: 900px)');
   // On a wide screen the panel is in the middle, so it has no edge to slide from.
@@ -92,7 +93,7 @@ const Surface = forwardRef<HTMLDivElement, SurfaceProps>(function Surface({ art,
     ? { ...rise(), initial: { y: 24, opacity: 0 }, animate: { y: 0, opacity: 1 }, exit: { y: 24, opacity: 0 } }
     : rise();
   return (
-    <div ref={ref} className={cn('kit ks-layer', !present && 'ks-closing', art && 'ks-with-art')}>
+    <div ref={ref} className={cn('kit ks-layer', !present && 'ks-closing', art && 'ks-with-art', tall && 'ks-tall')}>
       <Radix.Overlay asChild>
         <motion.div
           {...fade()}
@@ -120,7 +121,12 @@ const Surface = forwardRef<HTMLDivElement, SurfaceProps>(function Surface({ art,
             onInteractOutside={(e) => e.preventDefault()}
           >
             <motion.div ref={panel} style={{ y }} className="ks-sheet pointer-events-auto flex w-full flex-col bg-surface text-fg">
-              {children}
+              {/*
+               * What is inside does not take part in the sheet's leaving. A sliding
+               * pill (`layoutId`) that had moved never reported it was done, so the
+               * closed sheet stayed, invisible, with the page behind it dead.
+               */}
+              <PresenceContext.Provider value={null}>{children}</PresenceContext.Provider>
             </motion.div>
           </Radix.Content>
         </motion.div>
@@ -282,7 +288,7 @@ function SheetFoot({ children }: { children: ReactNode }) {
  * inside it, each of those asks first. `art` sits above the sheet on the dimmed page.
  */
 export function Sheet({
-  open, onClose, title, children, foot, art, dirty,
+  open, onClose, title, children, foot, art, dirty, tall,
 }: {
   open: boolean;
   onClose: () => void;
@@ -291,6 +297,8 @@ export function Sheet({
   foot?: ReactNode;
   art?: ReactNode;
   dirty?: boolean;
+  /** Full height from the start, for a list that changes length as it is searched. */
+  tall?: boolean;
 }) {
   const scope = useRef({}).current;
   const asking = useRef(false);
@@ -321,7 +329,7 @@ export function Sheet({
   useDrag(panel, y, !wide, open, () => void request());
 
   return (
-    <Layer open={open} request={() => void request()} art={art} panel={panel} y={y}>
+    <Layer open={open} request={() => void request()} art={art} tall={tall} panel={panel} y={y}>
       <SheetScope.Provider value={scope}>
         <div data-grab className="relative flex shrink-0 touch-none select-none items-center justify-between gap-3 px-5 pb-4 pt-[26px]">
           <span aria-hidden className="ks-grab absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-line" />

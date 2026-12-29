@@ -6,7 +6,7 @@
  * routes to the backend, and this file must import none of its siblings.
  */
 import axios from 'axios';
-import { canSend, expireToken, getToken } from '../account';
+import { account, canSend, expireToken, getToken } from '../account';
 import { getActiveSession } from '../active-session';
 
 const api = axios.create({
@@ -81,7 +81,8 @@ api.interceptors.response.use(
       if (err.config?.headers?.Authorization === `Bearer ${getToken()}`) expireToken();
       // Logging out with a login that has run out is still just logging out.
       // Log out also unsubscribes this phone from push, which must not turn into a login page either.
-      if (!['/auth/logout', '/push/unsubscribe'].includes(err.config?.url ?? '')) askForLogin();
+      // With nobody ever signed in here, nothing ran out: a page is free to say what it likes.
+      if (!['/auth/logout', '/push/unsubscribe'].includes(err.config?.url ?? '') && account() !== null) askForLogin();
     }
     return Promise.reject(err);
   },

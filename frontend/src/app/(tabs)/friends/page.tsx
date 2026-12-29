@@ -34,6 +34,7 @@ import { Avatar, type PublicUser } from '@/components/social/feed';
 import { ProfileLink } from '@/components/profile/profile-link';
 import { SparkAmount } from '@/components/ui/spark';
 import type { Rank } from '@/lib/ranks';
+import OldFrame from '@/components/layout/old-frame';
 
 type Tab = 'friends' | 'boards' | 'referrals';
 
@@ -602,7 +603,7 @@ function ReferralsPanel({ data, reload }: { data: Referral | null; reload: () =>
 
 const TABS: Tab[] = ['friends', 'boards', 'referrals'];
 
-export default function FriendsPage() {
+function OldFriendsPage() {
   // `?tab=` so Home's Discover grid can land straight on the leaderboards,
   // the same way `/ranks?tab=calc` already works.
   const params = useSearchParams();
@@ -680,4 +681,8 @@ export default function FriendsPage() {
       />
     </div>
   );
+}
+
+export default function FriendsPage() {
+  return <OldFrame title="Friends"><OldFriendsPage /></OldFrame>;
 }

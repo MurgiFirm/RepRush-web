@@ -403,7 +403,7 @@ export function RoutineEditor({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-2xl px-4 pb-3 safe-bottom">
+      <div className="fixed inset-x-0 bottom-[var(--k-dock)] z-40 mx-auto max-w-2xl px-4 pb-3 safe-bottom">
         <Button
           variant="chunky"
           size="cta"

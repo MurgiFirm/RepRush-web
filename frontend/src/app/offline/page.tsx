@@ -1,68 +1,64 @@
 'use client';
 /**
- * The offline fallback (SPEC §10 → Offline).
+ * The offline fallback (screen `offline`).
  *
- * The service worker serves this for any navigation it has no cached copy of.
- * It deliberately says what is *safe* rather than apologising: someone reading
- * it is mid-session in a basement, and the thing they need to know is that
- * their sets are not lost.
+ * The service worker serves this for any navigation it has no saved copy of, so
+ * the address bar still holds the page that was asked for. It says what is
+ * safe: someone reading it is mid-session in a basement.
+ *
+ * Every way out is a full load, not a router push: offline, only the worker's
+ * saved documents can answer.
  */
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { flushOutbox, pendingCount, subscribe } from '@/lib/offline';
-import { Button } from '@/components/ui/button';
-import { Mascot } from '@/components/art/mascot';
+import MessagePage from '@/components/layout/message-page';
+import { Button } from '@/components/kit/controls';
+import { getActiveSession } from '@/lib/active-session';
+import { flushOutbox } from '@/lib/offline';
 
 export default function OfflinePage() {
-  const router = useRouter();
-  const [queued, setQueued] = useState(0);
-  const [online, setOnline] = useState(true);
+  const [signal, setSignal] = useState(false);
+  const [workout, setWorkout] = useState<number | null>(null);
 
   useEffect(() => {
-    const sync = () => setQueued(pendingCount());
-    sync();
-    setOnline(navigator.onLine);
-    const unsubscribe = subscribe(sync);
-    const on = () => {
-      setOnline(true);
+    setSignal(navigator.onLine);
+    setWorkout(getActiveSession()?.id ?? null);
+    let gone = false;
+    const back = () => {
+      if (gone) return;
+      gone = true;
       void flushOutbox();
+      if (window.location.pathname === '/offline') window.location.href = '/home';
+      else window.location.reload();
     };
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      unsubscribe();
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
+    window.addEventListener('online', back);
+    return () => window.removeEventListener('online', back);
   }, []);
 
+  const main = signal ? 'line' : 'rush';
+  const onward = workout !== null ? (
+    <Button kind={main} onPress={() => { window.location.href = `/workout/session/${workout}`; }}>
+      Back to my workout
+    </Button>
+  ) : (
+    <Button kind={main} onPress={() => { window.location.href = '/home'; }}>Go to Home</Button>
+  );
+  const retry = (
+    <Button kind={signal ? 'rush' : 'line'} onPress={() => window.location.reload()}>Try again</Button>
+  );
+
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-sm flex-col items-center justify-center gap-5 px-6 text-center">
-      <Mascot pose={online ? 'idle' : 'sleep'} size={140} float />
-      <h1 className="text-2xl font-extrabold">
-        {online ? 'That page isn’t cached yet' : 'You’re offline'}
-      </h1>
-      <p className="text-muted-foreground">
-        {queued > 0
-          ? `Everything you logged is saved on this device — ${queued} ${queued === 1 ? 'change is' : 'changes are'} waiting to sync.`
-          : 'Nothing is lost. Anything you log now is stored on this device and syncs when you are back.'}
-      </p>
-      <div className="w-full space-y-2">
-        <Button variant="chunky" size="cta" onClick={() => router.push('/workout')}>
-          Back to your workout
-        </Button>
-        <Button
-          variant="chunkyOutline"
-          size="cta"
-          onClick={() => {
-            void flushOutbox();
-            router.refresh();
-          }}
-        >
-          Try again
-        </Button>
-      </div>
-    </div>
+    <MessagePage
+      offlineLine={false}
+      pose="drink"
+      height={330}
+      title={signal ? 'This page isn’t saved on your phone yet.' : 'No signal. No problem.'}
+      body={
+        signal
+          ? 'It needs a connection the first time.'
+          : 'Keep lifting. Your sets are saved on this phone and sync when you’re back online.'
+      }
+    >
+      {signal ? <>{retry}{onward}</> : <>{onward}{retry}</>}
+    </MessagePage>
   );
 }

@@ -55,6 +55,7 @@ import { FeedbackAdminPanel, FeedbackPanel } from './feedback';
 import { StatisticsPanel } from './statistics';
 import { StorePanel } from './store';
 import { CARD_TITLE, hhmm, type Overview } from './types';
+import OldFrame from '@/components/layout/old-frame';
 
 const SHORTCUTS = [
   // One tile, not two: Store and Inventory were the same screen behind a
@@ -365,7 +366,7 @@ function LevelsCard({ data }: { data: Overview }) {
 
 // ── page ────────────────────────────────────────────────────────────
 
-export default function ProfilePage() {
+function OldProfilePage() {
   const router = useRouter();
   const params = useSearchParams();
   const view = params.get('view') ?? '';
@@ -507,6 +508,7 @@ export default function ProfilePage() {
       )}
 
       <ProfileCard
+        nameAs="h2"
         header={data.header}
         level={data.levels.level}
         bodyrank={data.ranks.bodyrank}
@@ -659,4 +661,8 @@ export default function ProfilePage() {
           now, where the rest of who-you-are already was. */}
     </div>
   );
+}
+
+export default function ProfilePage() {
+  return <OldFrame title="Profile"><OldProfilePage /></OldFrame>;
 }

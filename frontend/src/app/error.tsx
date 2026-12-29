@@ -1,19 +1,41 @@
 'use client';
 /**
- * The app-wide error boundary (P13).
+ * The error screen (`oops`), for a render error in any segment below the root
+ * layout. Without it a thrown error in one card blanks the whole screen, which
+ * mid-session reads as "the app ate my sets".
  *
- * Next's App Router catches a render error in any segment below the root layout
- * here. Without it a thrown error in one card blanks the entire screen — which,
- * mid-session, reads as "the app ate my sets".
+ * So it says the opposite, and it is true: the outbox lives in localStorage and
+ * is drained by `OutboxSync` in the root layout, outside this boundary.
  *
- * So it says the opposite, and it is true: nothing queued is lost, because the
- * outbox lives in localStorage and is drained by `OutboxSync` in the root
- * layout, which is *outside* this boundary and therefore still mounted.
+ * Load-bearing: a page that breaks on its saved data would break again on every
+ * retry. So a second failure on the same address first drops the saved screen
+ * answers, and only those: never the queue, the workout or the login.
  */
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Mascot } from '@/components/art/mascot';
+import MessagePage from '@/components/layout/message-page';
+import { Button } from '@/components/kit/controls';
+import { dropMine, namesMine } from '@/lib/account';
 import { pendingCount } from '@/lib/offline';
+
+/** The last "Try again", to tell a repeat from a new failure. */
+let last: { path: string; at: number } | null = null;
+
+const RELOADED = 'reprush_chunk_reload';
+
+/** What screens keep so they can draw before the server answers. All of it can be asked again. */
+function dropSavedScreens() {
+  namesMine('reprush_load_v1/').forEach((rest) => dropMine(`reprush_load_v1/${rest}`));
+  ['reprush_home_v1', 'reprush_ranks_v1', 'reprush_profile_v1'].forEach(dropMine);
+}
+
+/** A chunk that is gone means a new build went out: reload once, not forever. */
+function reloadForNewBuild(error: Error): boolean {
+  if (error.name !== 'ChunkLoadError') return false;
+  if (Date.now() - Number(sessionStorage.getItem(RELOADED) ?? 0) < 60_000) return false;
+  sessionStorage.setItem(RELOADED, String(Date.now()));
+  window.location.reload();
+  return true;
+}
 
 export default function AppError({
   error,
@@ -23,34 +45,47 @@ export default function AppError({
   reset: () => void;
 }) {
   const [queued, setQueued] = useState(0);
+  const [again] = useState(
+    () => !!last && last.path === window.location.pathname && Date.now() - last.at < 60_000,
+  );
+  const [onHome] = useState(() => window.location.pathname === '/home');
 
   useEffect(() => {
+    if (reloadForNewBuild(error)) return;
     setQueued(pendingCount());
-    // The digest is all a production build keeps; without it a report from the
-    // owner ("it crashed") cannot be matched to a stack.
+    // The digest is all a production build keeps; without it a report cannot be
+    // matched to a stack.
     console.error('[reprush] render error', error.digest ?? '', error);
   }, [error]);
 
+  const retry = () => {
+    last = { path: window.location.pathname, at: Date.now() };
+    reset();
+  };
+  const startClean = () => {
+    dropSavedScreens();
+    // A full load, not a router push: the broken state is in memory too.
+    if (onHome) window.location.reload();
+    else window.location.href = '/home';
+  };
+
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-sm flex-col items-center justify-center gap-5 px-6 text-center">
-      <Mascot pose="sad" size={140} float />
-      <h1 className="text-2xl font-extrabold">That screen broke</h1>
-      <p className="text-muted-foreground">
-        {queued > 0
-          ? `Not your data — ${queued} ${queued === 1 ? 'change is' : 'changes are'} still saved on this device and will sync.`
-          : 'Nothing you logged is lost. Try that again, or head back to the app.'}
-      </p>
-      {error.digest && (
-        <p className="nums text-xs text-muted-foreground/60">Reference {error.digest}</p>
+    <MessagePage
+      pose="face-shock"
+      height={300}
+      title="That wasn’t me."
+      body={
+        queued > 0
+          ? `Something broke on our side. Your sets are safe: ${queued} ${queued === 1 ? 'change is' : 'changes are'} saved on this phone and will send.`
+          : 'Something broke on our side. Your sets are safe.'
+      }
+      note={error.digest && `Reference ${error.digest}`}
+    >
+      {again ? (
+        <Button onPress={startClean}>{onHome ? 'Start over' : 'Take me home'}</Button>
+      ) : (
+        <Button onPress={retry}>Try again</Button>
       )}
-      <div className="w-full space-y-2">
-        <Button variant="chunky" size="cta" onClick={reset}>
-          Try again
-        </Button>
-        <Button variant="chunkyOutline" size="cta" onClick={() => (window.location.href = '/home')}>
-          Back to Home
-        </Button>
-      </div>
-    </div>
+    </MessagePage>
   );
 }

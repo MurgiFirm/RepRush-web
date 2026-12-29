@@ -30,6 +30,7 @@ import { AnalysisPanel } from './analysis';
 import { CalculatorPanel } from './calculator';
 import { LeaguesPanel } from './leagues';
 import { bestLabel, tierColor, type ExerciseRank, type MuscleRank, type Overview } from './types';
+import OldFrame from '@/components/layout/old-frame';
 
 const CACHE_KEY = 'reprush_ranks_v1';
 
@@ -504,7 +505,7 @@ function ExerciseSheet({ r, onClose }: { r: ExerciseRank | null; onClose: () => 
 
 // ── page ─────────────────────────────────────────────────────────────
 
-export default function RanksPage() {
+function OldRanksPage() {
   const { data, ready, error, reload } = useOverview();
   const params = useSearchParams();
   const initial = TABS.some((t) => t.value === params.get('tab')) ? (params.get('tab') as Tab) : 'rank';
@@ -605,3 +606,7 @@ export default function RanksPage() {
 if (LEGEND_TIERS.length !== TIERS.length - 1) throw new Error('legend strip lost a tier');
 if (rankValue({ tier: 'olympian', division: 1, lp: 0 }) <= rankValue({ tier: 'titan', division: 3, lp: 100 }))
   throw new Error('the apex is not the apex');
+
+export default function RanksPage() {
+  return <OldFrame title="Ranks"><OldRanksPage /></OldFrame>;
+}

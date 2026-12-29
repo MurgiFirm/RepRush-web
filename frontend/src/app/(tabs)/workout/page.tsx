@@ -32,6 +32,7 @@ import {
   type CatalogExercise,
   type PickerContext,
 } from '@/components/workout/exercise-picker';
+import OldFrame from '@/components/layout/old-frame';
 
 // ── types (mirrors backend/src/workouts/generator.ts) ────────────────
 
@@ -203,7 +204,7 @@ function MenuItem({
 
 // ── page ─────────────────────────────────────────────────────────────
 
-export default function WorkoutBuilderPage() {
+function OldWorkoutBuilderPage() {
   const router = useRouter();
   const params = useSearchParams();
   const { byId } = useCatalog();
@@ -475,7 +476,7 @@ export default function WorkoutBuilderPage() {
 
       {/* Floating start button */}
       {plan && plan.exercises.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[72px] z-40 mx-auto max-w-2xl px-4 pb-3">
+        <div className="fixed inset-x-0 bottom-[var(--k-dock)] z-40 mx-auto max-w-2xl px-4 pb-3">
           <Button variant="chunky" size="cta" disabled={starting} onClick={start}>
             <Play size={18} fill="currentColor" />
             {starting ? 'Starting…' : 'Start Workout'}
@@ -524,4 +525,8 @@ export default function WorkoutBuilderPage() {
       </Sheet>
     </div>
   );
+}
+
+export default function WorkoutBuilderPage() {
+  return <OldFrame title="Workout"><OldWorkoutBuilderPage /></OldFrame>;
 }

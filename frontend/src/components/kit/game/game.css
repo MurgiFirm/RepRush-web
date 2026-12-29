@@ -1,0 +1,116 @@
+/*
+ * What Tailwind cannot say for the game parts. Classes start with `kg-`.
+ * `html.calm` is "less motion", set by KitBoot.
+ */
+
+/* A tappable row sinks a little and springs back. */
+.kg-tap { transition: transform 220ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.kg-tap:active, .kg-press:has(.kg-hit:active) { transform: scale(0.98); transition-duration: 80ms; }
+.kg-press { transition: transform 220ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+/*
+ * One grid for SetHead and SetRow, so columns line up. The container is the row
+ * itself; 16.9rem follows the person's text size, so large text narrows it too.
+ * Below 272 px the weight and reps columns would be under 48 px.
+ */
+.kg-sets { container-type: inline-size; }
+.kg-grid {
+  display: grid;
+  grid-template-columns: 26px 62px minmax(0, 1fr) minmax(0, 1fr) 44px;
+  column-gap: 8px;
+  align-items: center;
+  padding: 6px;
+}
+.kg-grid > * { grid-row: 1; min-width: 0; overflow-wrap: anywhere; }
+.kg-n { grid-column: 1; }
+.kg-last { grid-column: 2; font-size: min(0.875rem, 5.5cqw); }
+.kg-w { grid-column: 3; }
+.kg-r { grid-column: 4; }
+.kg-t { grid-column: 5; }
+.kg-weightless { grid-template-columns: 26px 62px minmax(0, 1fr) 44px; }
+.kg-weightless .kg-r { grid-column: 3; }
+.kg-weightless .kg-t { grid-column: 4; }
+/* Numbers shrink with the row before they would be cut. */
+.kg-cell { font-size: min(1rem, 8cqw); line-height: 1.2; }
+.kg-head { padding: 0 6px; font-size: min(0.75rem, 5cqw); }
+.kg-head > .kg-last { font-size: inherit; }
+
+/* Narrow: "last" goes under the set number. */
+@container (max-width: 16.9rem) {
+  .kg-grid { grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1fr) 44px; }
+  .kg-n { align-self: end; }
+  /* Half the height, with the target reaching down over "last": still 44 px. */
+  .kg-grid > button.kg-n { min-height: 24px; }
+  .kg-grid > button.kg-n::after { bottom: -22px; }
+  .kg-grid > .kg-last { grid-column: 1; grid-row: 2; align-self: start; line-height: 1.2; }
+  .kg-grid > .kg-w, .kg-grid > .kg-r, .kg-grid > .kg-t { grid-row: 1 / 3; }
+  .kg-w { grid-column: 2; }
+  .kg-r { grid-column: 3; }
+  .kg-t { grid-column: 4; }
+  .kg-weightless { grid-template-columns: 50px minmax(0, 1fr) 44px; }
+  .kg-weightless .kg-r { grid-column: 2; }
+  .kg-weightless .kg-t { grid-column: 3; }
+  .kg-head > .kg-last { display: none; }
+  .kg-head > .kg-n { align-self: center; grid-row: 1; }
+}
+
+/*
+ * Narrower than the four columns can be (large text on a small phone): the set
+ * number and the tick on one line, weight and reps under them.
+ */
+@container (max-width: 195px) {
+  .kg-grid, .kg-weightless { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 4px; }
+  .kg-grid > .kg-n { grid-column: 1; grid-row: 1; justify-self: start; align-self: center; }
+  .kg-grid > button.kg-n { min-width: 44px; min-height: 44px; }
+  .kg-grid > button.kg-n::after { bottom: 0; }
+  .kg-grid > .kg-last { grid-column: 1; grid-row: 2; justify-self: start; }
+  .kg-grid > .kg-t { grid-column: 2; grid-row: 1 / 3; justify-self: end; }
+  .kg-grid > .kg-w { grid-column: 1; grid-row: 3; }
+  .kg-grid > .kg-r { grid-column: 2; grid-row: 3; }
+  .kg-weightless > .kg-r { grid-column: 1 / 3; }
+  .kg-cell { font-size: min(1rem, 12cqw); }
+  .kg-last { font-size: min(0.875rem, 11cqw); }
+  .kg-head { font-size: min(0.75rem, 9cqw); }
+}
+
+/* A lift's LP and a gauge's figure grow with the text, but never past their box. */
+.kg-own { container-type: inline-size; }
+.kg-lp { font-size: min(0.9375rem, 14cqw); }
+.kg-days { font-size: min(0.75rem, 8cqw); }
+
+/* Seven circles in whatever width there is. */
+.kg-week { column-gap: min(8px, 2.5cqw); }
+.kg-week > li > span:first-child { font-size: min(0.875rem, 9cqw); }
+
+/* A tick: the check wipes in (the two halves cancel out) and dots fly off. */
+.kg-draw, .kg-draw > * { display: block; animation: kg-draw 240ms ease-out both; }
+.kg-draw { overflow: hidden; }
+.kg-draw > * { animation-name: kg-draw-back; }
+@keyframes kg-draw { from { transform: translateX(-100%); } }
+@keyframes kg-draw-back { from { transform: translateX(100%); } }
+.kg-burst { position: absolute; inset: 0; pointer-events: none; }
+.kg-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 3px;
+  background: rgb(var(--k-done));
+  animation: kg-burst 420ms ease-out both;
+}
+@keyframes kg-burst {
+  from { opacity: 1; transform: rotate(var(--a)) translateY(-18px); }
+  to { opacity: 0; transform: rotate(var(--a)) translateY(-34px) scale(0.4); }
+}
+.kg-fade { transition: opacity 220ms; }
+
+html.calm .kg-tap, html.calm .kg-press, html.calm .kg-fade { transition: none; }
+html.calm .kg-draw, html.calm .kg-draw > * { animation: none; }
+html.calm .kg-burst { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html .kg-tap, html .kg-press, html .kg-fade { transition: none; }
+  html .kg-draw, html .kg-draw > * { animation: none; }
+  html .kg-burst { display: none; }
+}

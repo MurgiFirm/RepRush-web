@@ -54,6 +54,16 @@ function fetchCatalog(again = false): Promise<void> {
   return asked;
 }
 
+/** Every lift by id, for code outside React. Own lifts that can't be asked for are simply missing. */
+export async function allLifts(): Promise<Record<string, Lift>> {
+  catalog ??= saved();
+  const [own] = await Promise.all([
+    routinesApi.exercises().then((r) => r.data as Lift[], () => []),
+    catalog ? undefined : fetchCatalog(),
+  ]);
+  return Object.fromEntries([...(catalog ?? []), ...own.map((l) => ({ ...l, own: true }))].map((l) => [l.id, l]));
+}
+
 export function useLifts(): { list?: Lift[]; byId: Record<string, Lift>; error?: string; reload(): Promise<void> } {
   const [, setTick] = useState(0);
   useEffect(() => {

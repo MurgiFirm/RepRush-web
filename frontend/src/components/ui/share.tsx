@@ -12,40 +12,11 @@
  * a fair number of cheap camera apps, and a share that sometimes fails to scan
  * is worse than one that never looked like the rest of the card.
  */
-import { useMemo, useState } from 'react';
-import qrcode from 'qrcode-generator';
+import { useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sheet } from '@/components/ui/sheet';
-
-/** The code itself — one `<path>` of dark modules, drawn in module units. */
-function Qr({ value, className }: { value: string; className?: string }) {
-  const { d, count } = useMemo(() => {
-    // Type 0 = smallest version the data fits in; 'M' recovers ~15%, which is
-    // what every wallet/ticket QR uses and survives a smudged phone screen.
-    const qr = qrcode(0, 'M');
-    qr.addData(value);
-    qr.make();
-    const count = qr.getModuleCount();
-    let d = '';
-    for (let r = 0; r < count; r++) {
-      for (let c = 0; c < count; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
-    }
-    return { d, count };
-  }, [value]);
-
-  return (
-    <svg
-      viewBox={`0 0 ${count} ${count}`}
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label={`QR code for ${value}`}
-      className={cn('h-full w-full', className)}
-    >
-      <path d={d} fill="#0A0E1A" />
-    </svg>
-  );
-}
+import { Qr } from '@/components/social/qr';
 
 export interface ShareBlockProps {
   link: string;
@@ -74,7 +45,7 @@ export function ShareBlock({ link, title = 'RepRush', text, className }: ShareBl
   return (
     <div className={cn('flex flex-col items-center gap-3', className)}>
       <div className="h-44 w-44 rounded-2xl bg-white p-3 shadow-sm ring-2 ring-border">
-        <Qr value={link} />
+        <Qr value={link} className="text-[#0A0E1A]" />
       </div>
 
       <button

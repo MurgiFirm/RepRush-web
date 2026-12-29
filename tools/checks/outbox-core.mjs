@@ -56,7 +56,7 @@ let received;
 globalThis.axios = { create: () => ({ interceptors: { request: { use() {} }, response: { use: (ok) => { received = ok; } } } }) };
 await import(url(js(clientFile)
   .replace("'axios'", JSON.stringify(url('export default globalThis.axios')))
-  .replace("'../account'", JSON.stringify(url('export const canSend = () => true, expireToken = () => {}, getToken = () => null;')))
+  .replace("'../account'", JSON.stringify(url('export const account = () => null, canSend = () => true, expireToken = () => {}, getToken = () => null;')))
   .replace("'../active-session'", JSON.stringify(url('export const getActiveSession = () => null;')))));
 const replyTo = (data, headers = { 'X-Idempotency-Key': 'k' }) => received({ config: { headers }, data });
 

@@ -65,7 +65,7 @@ export default function ActiveSessionBar() {
         exit={{ y: 60, opacity: 0 }}
         transition={spring.soft}
         onClick={() => router.push(`/workout/session/${session.id}`)}
-        className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-full max-w-2xl items-center gap-3 border-t border-primary/30 bg-primary/15 px-4 py-2.5 text-left backdrop-blur-xl"
+        className="relative mx-auto flex w-full max-w-2xl items-center gap-3 border-t border-primary/30 bg-primary/15 px-4 py-2.5 text-left backdrop-blur-xl"
       >
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/25 text-primary">
           <Dumbbell size={17} />

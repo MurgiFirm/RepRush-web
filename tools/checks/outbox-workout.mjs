@@ -40,7 +40,7 @@ let received;
 globalThis.axios = { create: () => ({ interceptors: { request: { use() {} }, response: { use: (ok) => { received = ok; } } } }) };
 await import(url(use(js(clientFile), {
   axios: url('export default globalThis.axios'),
-  '../account': url('export const canSend = () => true, expireToken = () => {}, getToken = () => null;'),
+  '../account': url('export const account = () => null, canSend = () => true, expireToken = () => {}, getToken = () => null;'),
   '../active-session': url('export const getActiveSession = () => null;'),
 })));
 /** Every write is answered by a login page, as far as the app can tell from our own client. */

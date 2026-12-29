@@ -31,7 +31,7 @@ function Foot({ children }: { children: ReactNode }) {
 }
 
 export function Screen({
-  title, top, foot, gap = 'normal', bleed, tone = 'page', center, children,
+  title, top, foot, gap = 'normal', bleed, tone = 'page', center, offlineLine = true, children,
 }: {
   title: string;
   top?: ReactNode;
@@ -41,6 +41,8 @@ export function Screen({
   /** `edge` is the deep red interlude, `dark` the near-black tour. */
   tone?: 'page' | 'edge' | 'dark';
   center?: boolean;
+  /** `false` on a screen whose whole point is that there is no signal. */
+  offlineLine?: boolean;
   children: ReactNode;
 }) {
   const [claims, setClaims] = useState(0);
@@ -69,7 +71,7 @@ export function Screen({
         <HeadingClaim.Provider value={claim}>
           <div className="ks-top sticky top-0 z-20 bg-page">
             {top}
-            <OfflineLine />
+            {offlineLine && <OfflineLine />}
           </div>
         </HeadingClaim.Provider>
         <main

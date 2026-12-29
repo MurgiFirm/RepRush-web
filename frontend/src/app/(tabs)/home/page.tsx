@@ -26,6 +26,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { BodygraphPair } from '@/components/art/bodygraph';
 import { Mascot } from '@/components/art/mascot';
 import { Feed } from '@/components/social/feed';
+import OldFrame from '@/components/layout/old-frame';
 
 // ── types (mirrors backend/src/home/home.service.ts) ─────────────────
 
@@ -620,7 +621,7 @@ function ForYou({
 
 type Tab = 'you' | 'friends' | 'discovery';
 
-export default function HomePage() {
+function OldHomePage() {
   const { data, ready, error, reload } = useSummary();
   const [tab, setTab] = useState<Tab>('you');
 
@@ -689,4 +690,8 @@ export default function HomePage() {
       )}
     </div>
   );
+}
+
+export default function HomePage() {
+  return <OldFrame title="Home"><OldHomePage /></OldFrame>;
 }

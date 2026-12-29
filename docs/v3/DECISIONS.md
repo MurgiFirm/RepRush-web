@@ -64,3 +64,6 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 58 | "My history" in the how-to opens the lift's rank page until squad E builds `/profile/lifts/:id` | That page has the history graph today; the other address is empty |
 | 59 | The old workout builder still refuses the same lift twice, although F-B1 allows it | The old session keys sets by lift, so two would share them. The new live workout lifts this |
 | 60 | The calculator result has no share button yet | The share card is squad B's; a button to an empty page would be worse |
+| 61 | "Pick for me" says how recovered you are, not which day it will build | The server picks the muscles, so naming a day could be wrong |
+| 62 | Tapping a lift on Train opens "How to do it"; the dots open Swap | The old builder had how-to in its menu, and Swap has no room for it |
+| 63 | The old live workout now reads the new tracker settings, and shows an empty workout instead of loading for ever | Both pages must agree until the new live workout lands |

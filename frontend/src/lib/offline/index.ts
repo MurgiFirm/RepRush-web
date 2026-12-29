@@ -21,8 +21,8 @@ export {
 export type { RefusedOp } from './core';
 export type { CachedSet, FinishPayload } from './workout';
 export {
-  cacheSession, getCachedSession, getSessionPlan, materializeSets, queueCompleteSession,
-  queueDeleteSet, queueLogSet, queueStartSession, setSessionNotes,
+  cacheSession, getCachedSession, getSessionPlan, materializeSets, queueBinSession, queueCompleteSession,
+  queueDeleteSet, queueLogSet, queuePutSet, queueRemoveSet, queueStartSession, setSessionNotes,
 } from './workout';
 export { queueReaction } from './social';
 export { queueClaim } from './rewards';

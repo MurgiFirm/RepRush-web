@@ -61,3 +61,5 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 55 | Empty placement places and a predicted rank draw the grey "?" plate | The design picture |
 | 56 | A Titan card is painted a shade lighter than Titan red | Small ink words are not readable on the true red |
 | 57 | `/ranks/calculator` shows the old calculator until F-D5 | Every "Rank a lift" button works today |
+| 58 | "My history" in the how-to opens the lift's rank page until squad E builds `/profile/lifts/:id` | That page has the history graph today; the other address is empty |
+| 59 | The old workout builder still refuses the same lift twice, although F-B1 allows it | The old session keys sets by lift, so two would share them. The new live workout lifts this |

@@ -45,7 +45,7 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 
 ## Build order for the screens
 
-1. **Owner, 29 December: one task at a time, no multi-agent runs.** Next: the order below, screens first. Done: A2, A3, A4, F-A0 (with commit 1 of P1-A6), F-A1, F-E0, F-D2, F-E1, F-D3 (the calculator inside it is old until F-D5), F-D4, P1-B3, A1, F-D1, F-D0, offline start-up. Waiting: robot (`b`). Old pages are still 24 px (Home) and 53 px (Profile) too wide at 320 px; their rewrites must fix that.
+1. **Owner, 29 December: one task at a time, no multi-agent runs.** Next: the order below, screens first. Done: A2, A3, A4, F-A0 (with commit 1 of P1-A6), F-A1, F-E0, F-D2, F-E1, F-D3 (the calculator inside it is old until F-D5), F-D4, F-B1, P1-B3, A1, F-D1, F-D0, offline start-up. Waiting: robot (`b`). Old pages are still 24 px (Home) and 53 px (Profile) too wide at 320 px; their rewrites must fix that.
 2. After A1: A2, A3, A4 side by side. After F-A0 and P1-B3: F-B0.
 3. After the kit and F-A0: F-A1 (the new shell), A6 commit 2, F-E3.
 4. After F-A1: F-B1, F-D2, F-D3, F-D7, F-E1, F-E5.

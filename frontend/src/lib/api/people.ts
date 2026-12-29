@@ -17,7 +17,7 @@ import { sample } from '../sample';
 import {
   PRIVATE_USERNAME, REASONS, SENT_NOTE, SOMEONE, VERSUS, legDay, memory, mutualWith, trainedAt,
 } from '../sample/social';
-import { getToken } from '../token';
+import { getToken, readMine } from '../account';
 import type { Rank } from '../ranks';
 
 export type PersonCard = { id: number | null; name: string; username: string | null; avatarId: string | null; profileImage: string | null };
@@ -60,13 +60,9 @@ export const MASKED: PersonCard = { id: null, name: 'Private lifter', username: 
 /** The cached signed-in user, or null when signed out. In a component use `useAuth()` instead. */
 export function cachedMe(): (PersonCard & { id: number }) | null {
   if (!getToken()) return null;
-  try {
-    const u = JSON.parse(localStorage.getItem('reprush_user_v1') ?? 'null');
-    if (!u?.id) return null;
-    return { id: u.id, name: u.name, username: u.username ?? null, avatarId: u.avatarId ?? null, profileImage: u.profileImage ?? null };
-  } catch {
-    return null;
-  }
+  const u = readMine<Partial<PersonCard> | null>('reprush_user_v1', null);
+  if (!u?.id) return null;
+  return { id: u.id, name: u.name ?? '', username: u.username ?? null, avatarId: u.avatarId ?? null, profileImage: u.profileImage ?? null };
 }
 
 /** The server's status code, or undefined when there was no answer. */

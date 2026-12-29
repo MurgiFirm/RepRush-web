@@ -40,6 +40,8 @@ function load(file) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText;
   const req = (spec) => {
+    // Screen code: nothing here draws, so the self-check does not need it.
+    if (spec === '@/components/kit/shell/load') return { useLoad: () => ({}) };
     if (!spec.startsWith('.') && !spec.startsWith('@/')) return require_(spec);
     const base = spec.startsWith('@/') ? join(lib, '..', spec.slice(2)) : resolve(dirname(file), spec);
     const found = [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find(existsSync);

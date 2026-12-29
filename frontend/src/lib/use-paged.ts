@@ -5,37 +5,11 @@
  * and the browser can find the old place again.
  */
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { getToken } from './token';
+import { useEffect, useRef, useState } from 'react';
+import { useLoad } from '@/components/kit/shell/load';
+import { getToken } from './account';
 
-type Loaded<T> = { data?: T; loading: boolean; error?: string; stale: boolean; reload: () => Promise<void> };
-
-/**
- * Stand-in with the kit's `useLoad` type (`contracts/kit.md`), without its saved copy.
- * ponytail: delete this and import `useLoad` from `@/components/kit` once P1-A3 is merged.
- */
-function useLoad<T>(key: string, get: () => Promise<{ data: T }>): Loaded<T> {
-  const [state, setState] = useState<{ key: string; data?: T; error?: string; loading: boolean }>({ key, loading: true });
-  const latest = useRef(get);
-  latest.current = get;
-  const asked = useRef(0);
-  const reload = useCallback(async () => {
-    const mine = ++asked.current;
-    setState((s) => ({ key, data: s.key === key ? s.data : undefined, loading: true }));
-    try {
-      const { data } = await latest.current();
-      if (mine === asked.current) setState({ key, data, loading: false });
-    } catch (e) {
-      if (mine === asked.current) setState((s) => ({ ...s, error: e instanceof Error ? e.message : 'failed', loading: false }));
-    }
-  }, [key]);
-  useEffect(() => {
-    reload();
-    return () => { asked.current++; };
-  }, [reload]);
-  const current = state.key === key ? state : { loading: true, data: undefined, error: undefined };
-  return { data: current.data, loading: current.loading, error: current.error, stale: false, reload };
-}
+type Loaded<T> = ReturnType<typeof useLoad<T>>;
 
 type Id = string | number;
 type Entry<R> = { at: number; first: R[]; more: R[]; next: string | null };

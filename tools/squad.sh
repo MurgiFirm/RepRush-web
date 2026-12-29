@@ -7,11 +7,11 @@
 # disk and seconds instead of minutes. Never edit a file inside it, and never
 # run `npm install` in a squad copy: the change would leak into every other one.
 #
-#   bash tools/squad.sh <main|a|b|c|d|e|a2|a3> [env|links|tree]   (no step = all)
+#   bash tools/squad.sh <main|a|b|c|d|e|a2|a3|m> [env|links|tree]   (no step = all)
 set -euo pipefail
 name=$1; step=${2:-all}
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-case $name in main) n=0;; a) n=1;; b) n=2;; c) n=3;; d) n=4;; e) n=5;; a2) n=6;; a3) n=7;; *) echo "unknown squad $name"; exit 1;; esac
+case $name in main) n=0;; a) n=1;; b) n=2;; c) n=3;; d) n=4;; e) n=5;; a2) n=6;; a3) n=7;; m) n=8;; *) echo "unknown squad $name"; exit 1;; esac
 web=41${n}0; api=41${n}1; dir="$root/$name"
 
 if [[ $step == all || $step == tree ]] && [[ ! -d $dir ]]; then

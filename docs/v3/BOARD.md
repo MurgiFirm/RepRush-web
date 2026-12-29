@@ -17,19 +17,22 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 
 | Squad | Piece | State |
 |---|---|---|
-| A | A1 colours, fonts, themes, logo, art | building |
-| A | A2 controls | brief |
-| A | A3 sheets, bars, shell | brief |
-| A | A4 plates, charts, Rep | brief |
+| A | A1 colours, fonts, themes, logo, art | merged |
+| A | A2 controls | merged |
+| A | A3 sheets, bars, shell | merged |
+| A | A4 plates, charts, Rep | merged |
 | A | A5 settings, delete, export (server) | parked |
 | A | A6 accounts and preferences on the phone | brief |
-| B | Working copy, sync, past workouts | brief |
+| B | B3 workout rules (pure functions, `lib/workout`) | merged |
+| B | B1, B2, B4: sync and past workouts (server) | parked |
 | C | C1 sign-in server | parked, unfinished (`parked/c1-sign-in-server`) |
 | C | C2 setup server | parked |
 | C | C3 landing and return | parked |
 | C | C4 auth door and stand-in | parked |
 | C | C5 setup on the web | parked |
-| D | Body map, time zones, bodyweight, goals, moments | brief |
+| D | F-D1 body map | merged |
+| D | F-D0 strength data (sample until the server) | merged |
+| D | Time zones, bodyweight, goals, moments (server) | parked |
 | E | E0 profile split | parked, unreviewed (`parked/e0-profile-split`) |
 | E | E1 people and block | parked |
 | E | E2 posts and comments | parked |
@@ -39,3 +42,14 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 | Director | All new tables and columns, old rows proven intact | merged |
 | Director | Replayed writes get their first answer | merged |
 | B, C, D, E | Screen briefs (`F-*`) | brief |
+
+## Build order for the screens
+
+1. **Owner, 29 December: one task at a time, no multi-agent runs.** Next: F-A0 (half done in `c`), then F-E0 (half done in `e`), then F-A1. Done too: A2, A3, A4. Waiting for a slot: F-E0 (`e`), robot (`b`). Done: P1-B3, A1, F-D1, F-D0, offline start-up.
+2. After A1: A2, A3, A4 side by side. After F-A0 and P1-B3: F-B0.
+3. After the kit and F-A0: F-A1 (the new shell), A6 commit 2, F-E3.
+4. After F-A1: F-B1, F-D2, F-D3, F-D7, F-E1, F-E5.
+5. Then F-B2, F-B9, F-D4, F-D5, F-D6, F-D8, F-E2, F-E4, F-E7, F-E8, F-E9.
+6. Then F-B3, then F-B4, F-B5, F-B6, F-B7, F-B8, F-E6, F-E10.
+
+Squad C's F-C briefs and Core's F-A2 onwards are being written.

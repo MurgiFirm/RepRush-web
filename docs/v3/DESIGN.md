@@ -50,6 +50,8 @@ One `t-d1` or `t-d0` per screen at most. Dela has one weight, so never add bold 
 
 ## Motion
 
+The full list of micro-animations is in `MOTION.md`; it was added on the owner's order and wins where the two differ.
+
 | Moment | What moves |
 |---|---|
 | Press | drops 3 px onto its edge, 80 ms |

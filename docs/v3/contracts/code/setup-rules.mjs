@@ -56,9 +56,13 @@ for (const blocked of [false, true]) {
   setup.openSetup(7);
   is(next.landing(me), '/welcome?setup=goal', 'opening twice loses nothing');
 
-  setup.setupLater();
+  is(setup.anyoneOpen(), true, 'somebody owes setup');
+  setup.setupLater(7);
   is(next.landing(me), '/routine/ABC', 'put off: the app opens, at the shared link');
   is(next.landing(me), '/home', 'the link is used once');
+  setup.openSetup(9);
+  is(next.landing({ id: 9 }), '/welcome?setup=meet', 'putting it off is for one person, not the next one to sign up');
+  setup.closeSetup(9);
   if (!blocked) {
     reopen();
     is(next.landing(me), '/welcome?setup=goal', 'put off only until the app opens again');
@@ -71,6 +75,7 @@ for (const blocked of [false, true]) {
     is(next.landing(me), '/welcome?setup=1', 'saved: the explainers are left');
     setup.closeSetup(7);
     is(next.landing(me), '/home', 'done');
+    is(setup.anyoneOpen(), false, 'nobody owes setup');
     is([...window.localStorage.map.keys()].filter((k) => k.includes('v3')).length, 0, 'no answers left behind');
   }
 }

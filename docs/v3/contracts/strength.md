@@ -202,5 +202,8 @@ Ties: more LP, then whoever got there first, then the older account. Everyone st
 
 ## What D needs
 
-- **A:** `usePrefs()` and `bodyFigure()` (P1-A6). `BodyMap` works before it, on `user.sex`. The About page links `/body/LICENSE.txt`.
-- **B:** the phone's times and zone (section 1), any time after D1. **E:** `PeopleService` (E1) before D7. **C:** `ageOn` (C2) before D4.
+- **B, in the builder (F-B2):** `/workout?routine=<id>&start=1` and `/workout?start=1` start at once (Home); `?focus=<MuscleId>` builds around one muscle (Ranks, Body); `?lift=<exerciseId>` adds that lift to today's plan (Ranks, moments). Until then they just open the builder.
+- **B, share cards:** `/share/workout/<id>`, `/share/rank/<exerciseId or 'bodyrank'>`, `/share/streak/current`.
+- **B may use** `LogWeight`, `AddSupplement` and `MomentView` from `components/strength/` on Finish and the Win screens.
+- **A:** the new shell in `(tabs)/layout.tsx` before F-D2. `usePrefs()` and `bodyFigure()`; `BodyMap` works before them, on `user.sex`. The About page links `/body/LICENSE.txt`.
+- **Parked, server:** B's times and zone after D1, E1's `PeopleService` before D7, C2's `ageOn` before D4.

@@ -1,5 +1,7 @@
 # P1-C3: Where a login lands (web)
 
+> **Parked** (decision 17, frontend first). Its web part moved to `F-C0`, `F-C2` and `F-C3`. Left for later: the invite states and error codes from the server.
+
 **Goal.** One function decides where people go after signing up, logging in, or opening an invite, and a shared link brings them back to it afterwards. An address in the link can never send anyone to another website.
 
 **Order.** After C1. Can be built at the same time as C2: this piece touches only `frontend/`. It works before C2 lands, because a missing `user.setup` counts as "nothing owed".

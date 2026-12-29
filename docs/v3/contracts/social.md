@@ -142,7 +142,7 @@ Words, routes and types are in `backend/src/notifications/words.ts`. Push uses t
 | `trained` | Nia finished leg day | 52 min, 14 sets | `/friends/post/<id>` | the switch on that friend |
 | `passed` | Nia passed you on back squat | 117.5 kg × 3. Your move. | `/friends?tab=boards` | `notifyPassed` |
 | `streak` | Your streak ends at midnight · A freeze covers you tonight | Twenty minutes counts. | `/workout` | `notifyStreak` |
-| `slipping` | Romanian deadlift is about to slip · is slipping | 26 days since your last set. | `/ranks` | `notifyRank` |
+| `slipping` | Romanian deadlift is about to slip · is slipping | 26 days since your last set. | `/ranks?tab=lifts` | `notifyRank` |
 | `quests` | Weekly quests end tomorrow · end tonight | 1 of 3 done | `/profile/quests` | none, and never pushed |
 | `news` | the title an admin wrote | its body | its `href` | `notifyNews`, push only. From Phase 3, out of A's `announcements` |
 

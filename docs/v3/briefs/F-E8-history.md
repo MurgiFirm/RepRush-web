@@ -14,7 +14,7 @@ Tried on the running server: a set can be added to and removed from a finished w
 
 ## Files
 
-`app/(tabs)/profile/history/page.tsx`, `history/[id]/page.tsx`, `history/[id]/edit/page.tsx`; `components/history/{workout-row,set-sheet}.tsx`; `lib/past-edit.ts` (pure).
+`app/(tabs)/profile/history/page.tsx`, `history/[id]/page.tsx`, `history/[id]/edit/page.tsx`; `components/history/{workout-row,set-sheet}.tsx`; `lib/past-edit.ts` (pure). One change in `lib/api/history.ts`: the filter under `deletework`.
 
 ## `history` and `emptylog`, `/profile/history`, parent `/profile`
 
@@ -29,19 +29,19 @@ Tried on the running server: a set can be added to and removed from a finished w
 - `BackBar` with the workout's name, `end` `more` "Options". Under it "Saturday 19 December", with "18:04 to 19:02" in small. Tiles: Minutes, Lifted, Records.
 - A `Card` per lift, in the order it was done: name → `/profile/lifts/<key>`, "Set 1 … 110 kg × 3" with `useFormat().set`. Warm-ups first, "W", in `mute`, left out of "Lifted". A record set has `trophy` and "Record". A lift that isn't in the catalog shows by its stored name, without a link (21).
 - Notes, when there are any, in their own card.
-- `Button` "Do it again": puts the same lifts and sets into the builder. Squad B's builder takes a plan; ask B for the way in. Until then: a workout with `routineId` → `/workout?routine=<id>`; without one the button is left out. **Never a button that starts something else.** Say in your report which.
+- `Button` "Do it again": squad B's `fillBuilder({ title, lifts })` from `lib/workout/draft.ts` (F-B2) with the working sets of this workout, then `/workout` when it gives true. If F-B2 isn't merged yet: with a `routineId` → `/workout?routine=<id>`, else leave the button out and say so in your report. **Never a button that starts something else.**
 - Options, a `Sheet`: "Edit workout" → `editpast`. "Share as a picture" → `/share/workout/<id>`. "See the post" → `/friends/post/<id>`, only when it's shared. `Button line` "Delete workout" → `deletework`.
 - `null`: "This workout isn't here.", "It may have been deleted.", "Back to history".
 
 ## `deletework`
 
-`ask`: `face-shock`, "Delete leg day?", "Its 14 sets go for good. Your ranks and streak will be worked out again without it.", yes "Delete it", no "Keep it", `danger`. "Delete it": `queueBinSession(id)`, → `/profile/history` with `replace`, toast "Leg day is deleted." It is gone from the list at once, also without a signal, because the list leaves out what waits to be deleted. `statsChanged()` when it's sent. Spark and rewards already claimed stay. If it was shared, the question adds "Its post and comments go too."
+`ask`: `face-shock`, "Delete leg day?", "Its 14 sets go for good. Your ranks and streak will be worked out again without it.", yes "Delete it", no "Keep it", `danger`. "Delete it": `queueBinSession(id)`, → `/profile/history` with `replace`, toast "Leg day is deleted." It is gone from the list at once, also without a signal, because `/profile/history` leaves out every session with a `binSession` op in `getQueue()` (`lib/offline/core.ts`; redraw with `subscribe`). Read the id the way F-B0 stores it in the op. Do the same where F-E5, F-E6 and F-E9 use `historyApi.all()`: put the filter in `historyApi.all()` itself, once. `statsChanged()` when it's sent. Spark and rewards already claimed stay. If it was shared, the question adds "Its post and comments go too."
 
 ## `editpast`, `/profile/history/[id]/edit`, parent the workout
 
 `BackBar` "Edit leg day". No Rep. First line: "Ranks, records and streak follow what you save."
 
-- A `Card` per lift with a row per set: "1", "110 kg × 3", `more`. Tap the row → `set-sheet`. "Add a set" (`line small`) under each: starts as a copy of the lift's last set. "Add a lift" opens squad B's `picker`; until that is there, leave the button out.
+- A `Card` per lift with a row per set: "1", "110 kg × 3", `more`. Tap the row → `set-sheet`. "Add a set" (`line small`) under each: starts as a copy of the lift's last set. "Add a lift" opens squad B's `LiftPicker` (F-B1); until that is there, leave the button out.
 - `set-sheet`, a `Sheet` "Back squat, set 2": `TextField` "Weight" `decimal` in the person's unit, `TextField` "Reps" `number`, `Switch` "Warm-up", `foot` "Done", and "Remove set" `line`. Limits: 1 to 500 reps, 0 to 1,000 kg. "500 reps is the most for one set." Above 1.5 times their best on that lift: asks "1,100 kg, really?", yes "Yes, 1,100 kg", no "Let me fix it".
 - Nothing is saved until "Save changes". A changed set has a `rush` dot, a removed one is struck through with "Put back". `useUnsavedGuard`.
 - **Save:** `lib/past-edit.ts` compares before and after: `changes(before, after): { put: DoneSet[]; remove: string[] }`. Unchanged sets are not sent. For each `put` call `queuePutSet`, then for each `remove` `queueRemoveSet`: always puts first, so a cut connection can only leave a set too many, never one too few. A set from the server has the uid `srv-<id>`. A changed set keeps its number; after a removal the numbers behind it move up, and those sets count as changed. Before the first edit, call `cacheSession(id, data)`, or the queue doesn't know the old sets.

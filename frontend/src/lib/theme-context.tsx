@@ -1,60 +1,77 @@
 'use client';
+/**
+ * The chosen theme, kept on this phone under `reprush.theme`.
+ *
+ * Why not on the account: it must be known before the first paint.
+ * Load-bearing: the stored value is the choice (`auto` included), not the skin
+ * it paints.
+ */
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { DEFAULT_THEME, applyTheme, getTheme, type Theme } from './themes';
+import { usePathname } from 'next/navigation';
+import { SKINS, applySkin, skinOf } from './skins';
 
 const STORAGE_KEY = 'reprush.theme';
 
 interface ThemeCtx {
   themeId: string;
-  theme: Theme;
   setThemeId: (id: string) => void;
 }
 
-const Ctx = createContext<ThemeCtx>({
-  themeId: DEFAULT_THEME,
-  theme: getTheme(DEFAULT_THEME),
-  setThemeId: () => {},
-});
+const Ctx = createContext<ThemeCtx>({ themeId: 'ink', setThemeId: () => {} });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // The inline script in <head> has already painted the right theme before
-  // hydration; we start from what it chose so the first render matches.
-  const [themeId, setId] = useState<string>(DEFAULT_THEME);
+  // null until storage has been read: applying a default first would undo what
+  // the boot script already painted.
+  const [themeId, setId] = useState<string | null>(null);
+  // Next rewrites the theme-color tag as screens change, so it is set again.
+  const pathname = usePathname();
 
   useEffect(() => {
-    const stored = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
-    const id = getTheme(stored).id;
-    setId(id);
-    applyTheme(id);
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      /* storage blocked: Ink */
+    }
+    setId(skinOf(stored).id);
   }, []);
 
+  useEffect(() => {
+    if (themeId) applySkin(themeId);
+  }, [themeId, pathname]);
+
+  useEffect(() => {
+    if (themeId !== 'auto') return;
+    const phone = window.matchMedia('(prefers-color-scheme: light)');
+    const follow = () => applySkin('auto');
+    phone.addEventListener('change', follow);
+    return () => phone.removeEventListener('change', follow);
+  }, [themeId]);
+
   const setThemeId = useCallback((id: string) => {
-    const next = getTheme(id).id;
+    const next = skinOf(id).id;
     setId(next);
-    applyTheme(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
-      /* private mode — the theme just won't persist */
+      /* private mode: the theme just won't persist */
     }
   }, []);
 
-  return (
-    <Ctx.Provider value={{ themeId, theme: getTheme(themeId), setThemeId }}>{children}</Ctx.Provider>
-  );
+  return <Ctx.Provider value={{ themeId: themeId ?? 'ink', setThemeId }}>{children}</Ctx.Provider>;
 }
 
 export const useTheme = () => useContext(Ctx);
 
 /**
- * Runs before first paint to avoid a flash of the default theme.
- * Kept deliberately tiny and dependency-free — it is inlined into <head>.
- * It only sets the attributes; the full variable set is applied on hydration,
- * with `globals.css` holding the dark/light defaults so the gap is invisible.
+ * Runs before first paint, so no theme ever flashes. Inlined into <head>, so it
+ * can import nothing; it repeats `skinOf`. `data-theme` and `data-mode` are the
+ * old screens' attributes.
  */
 export const themeBootScript = `(function(){try{
-var t=localStorage.getItem('${STORAGE_KEY}')||'${DEFAULT_THEME}';
-var d=document.documentElement;d.dataset.theme=t;
-var light=/light|retro|winter|spring|summer|cotton|jade|lemonberry/.test(t);
-d.dataset.mode=light?'light':'dark';d.style.colorScheme=light?'light':'dark';
+var s=null;try{s=localStorage.getItem('${STORAGE_KEY}')}catch(e){}
+var k=s==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'chalk':'ink'):
+(${JSON.stringify(SKINS.map((s) => s.id))}.indexOf(s)>-1?s:'ink');
+var l=k==='chalk',m=l?'light':'dark',d=document.documentElement;
+d.dataset.skin=k;d.classList.toggle('light',l);d.dataset.mode=m;d.dataset.theme=m;d.style.colorScheme=m;
 }catch(e){}})();`;

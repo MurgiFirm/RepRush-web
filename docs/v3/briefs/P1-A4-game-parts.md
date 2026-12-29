@@ -55,7 +55,7 @@ Nonsense in (null, NaN, a bad date) gives "–", never "NaN kg" or "Invalid Date
 
 ### People
 
-- `Avatar`: add `live`, a green dot with a `page`-coloured ring, and ", training now" in the name for screen readers. `border`: a 2 px frame in the colour given. `Portrait`: the lifter's colour, radius 22, the figure standing on the bottom edge; a photo covers it.
+- `Avatar`: add `live`, a green dot with a `page`-coloured ring, and ", training now" in the name for screen readers. `border`: a 2 px frame in the colour given. `Portrait`: `banner` (a CSS `background` value: a colour or a gradient) or else the lifter's colour, radius 22, the figure standing on the bottom edge; a photo covers it.
 - `PersonRow`: avatar 48, name in 700, sub, `end`. `BoardRow`: place, avatar 42, name, plate 34, value; `me` is a red row with `ink` text. Places up to 9,999 fit. A masked person has no press and is not a button.
 
 ### Medals, tiles, charts

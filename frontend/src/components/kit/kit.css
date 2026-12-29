@@ -1,0 +1,174 @@
+/*
+ * The kit's tokens and the few things Tailwind cannot say (docs/v3/DESIGN.md).
+ *
+ * Why it exists: the v3 look lives beside the old one until Phase 4, so its
+ * colours are `--k-*` RGB channels that no old screen reads.
+ *
+ * Load-bearing: imported BEFORE globals.css, so Tailwind's classes win over it.
+ * No @layer, no @apply. The type classes are `t-*` because tailwind-merge would
+ * read `text-d1` as a colour. Tailwind's preflight also comes later and clears
+ * button backgrounds, so a button's fill is a Tailwind class, never set here.
+ */
+
+/* Ink, the default. */
+:root {
+  --k-page: 23 21 28;
+  --k-surface: 34 31 41;
+  --k-raise: 47 43 56;
+  --k-line: 61 56 72;
+  --k-fg: 247 243 234;
+  --k-mute: 181 174 188;
+  --k-rush: 255 59 92;
+  --k-rush-text: 255 102 128;
+  --k-rush-edge: 168 31 59;
+  --k-ink: 23 21 28;
+  --k-chalk: 247 243 234;
+  --k-chalk-edge: 185 175 156;
+  --k-done: 43 196 138;
+  --k-done-bg: 28 59 51;
+  --k-done-text: 43 196 138;
+  --k-bubble: 247 243 234;
+  --k-bubble-text: 23 21 28;
+  --k-fire: 255 138 31;
+  --k-fire-bg: 59 42 32;
+}
+
+/* Chalk. */
+:root.light {
+  --k-page: 247 243 234;
+  --k-surface: 255 255 255;
+  --k-raise: 237 230 216;
+  --k-line: 216 207 190;
+  --k-fg: 23 21 28;
+  --k-mute: 102 94 108;
+  --k-rush: 255 59 92;
+  --k-rush-text: 196 22 58;
+  --k-rush-edge: 168 31 59;
+  --k-ink: 23 21 28;
+  --k-chalk: 247 243 234;
+  --k-chalk-edge: 185 175 156;
+  --k-done: 43 196 138;
+  --k-done-bg: 211 242 229;
+  --k-done-text: 15 122 82;
+  --k-bubble: 23 21 28;
+  --k-bubble-text: 247 243 234;
+  --k-fire: 255 138 31;
+  --k-fire-bg: 255 230 204;
+}
+
+/* Store skins: anything not listed stays Ink's. */
+:root[data-skin='iron'] {
+  --k-page: 29 35 40;
+  --k-surface: 40 48 55;
+  --k-raise: 53 63 71;
+  --k-line: 74 85 96;
+  --k-mute: 180 190 198;
+  --k-rush: 247 243 234;
+  --k-rush-text: 247 243 234;
+  --k-rush-edge: 185 175 156;
+  --k-bubble: 247 243 234;
+}
+:root[data-skin='ember'] {
+  --k-page: 33 18 12;
+  --k-surface: 48 26 17;
+  --k-raise: 67 38 26;
+  --k-line: 107 58 34;
+  --k-mute: 205 179 165;
+  --k-rush: 255 138 31;
+  --k-rush-text: 255 158 69;
+  --k-rush-edge: 168 82 10;
+  --k-fire: 255 209 102;
+  --k-bubble: 247 243 234;
+}
+:root[data-skin='pool'] {
+  --k-page: 8 38 46;
+  --k-surface: 14 52 63;
+  --k-raise: 21 69 83;
+  --k-line: 33 94 112;
+  --k-mute: 169 198 206;
+  --k-rush: 150 227 250;
+  --k-rush-text: 150 227 250;
+  --k-rush-edge: 71 150 173;
+  --k-bubble: 247 243 234;
+}
+:root[data-skin='matcha'] {
+  --k-page: 25 35 15;
+  --k-surface: 36 49 23;
+  --k-raise: 50 66 32;
+  --k-line: 74 97 50;
+  --k-mute: 188 201 172;
+  --k-rush: 201 226 101;
+  --k-rush-text: 201 226 101;
+  --k-rush-edge: 126 148 48;
+  --k-bubble: 247 243 234;
+}
+:root[data-skin='night-gym'] {
+  --k-page: 13 12 17;
+  --k-surface: 24 21 31;
+  --k-raise: 38 33 48;
+  --k-line: 57 50 71;
+  --k-mute: 176 168 186;
+  --k-rush: 255 159 67;
+  --k-rush-text: 255 174 97;
+  --k-rush-edge: 168 95 23;
+  --k-fire: 255 107 61;
+  --k-bubble: 247 243 234;
+}
+
+/* Type. Rem, so it follows the phone's text size. Dela has one weight: never bold it. */
+.t-d0 { font-family: var(--font-dela), system-ui, sans-serif; font-weight: 400; font-size: 4rem; line-height: 1; }
+.t-d1 { font-family: var(--font-dela), system-ui, sans-serif; font-weight: 400; font-size: 2rem; line-height: 1.12; }
+.t-d2 { font-family: var(--font-dela), system-ui, sans-serif; font-weight: 400; font-size: 1.5rem; line-height: 1.12; }
+.t-d3 { font-family: var(--font-dela), system-ui, sans-serif; font-weight: 400; font-size: 1.125rem; line-height: 1.12; }
+.t-d4 { font-family: var(--font-dela), system-ui, sans-serif; font-weight: 400; font-size: 0.9375rem; line-height: 1.12; }
+.t-body { font-size: 1rem; line-height: 1.4; }
+.t-s { font-size: 0.875rem; line-height: 1.4; }
+.t-xs { font-size: 0.75rem; line-height: 1.4; }
+
+/* The outer element of Screen, sheets and toasts. Old screens never get it. */
+.kit {
+  font-family: var(--font-zen), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 1rem;
+  color: rgb(var(--k-fg));
+  background-color: rgb(var(--k-page));
+}
+/* Beats the old app's ring (a :where() rule in globals.css). */
+.kit :focus-visible {
+  outline: 3px solid rgb(var(--k-fg));
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+
+/* Press: the thing sinks onto its hard edge. */
+.k-press { transition: transform 80ms; }
+.k-press:active:not(:disabled) { transform: translateY(3px); }
+/* `:focus-visible` is repeated because the old app's ring in globals.css is a box-shadow too. */
+.k-rush, .k-rush:focus-visible { box-shadow: inset 0 -5px 0 rgb(var(--k-rush-edge)); }
+.k-chalk, .k-chalk:focus-visible { box-shadow: inset 0 -5px 0 rgb(var(--k-chalk-edge)); }
+.k-rush:active:not(:disabled) { box-shadow: inset 0 -2px 0 rgb(var(--k-rush-edge)); }
+.k-chalk:active:not(:disabled) { box-shadow: inset 0 -2px 0 rgb(var(--k-chalk-edge)); }
+
+/* Rep lifting: six stacked frames, shown 1 2 3 4 5 6 5 3 1. One still frame (6) with no animation. */
+.k-lift { opacity: 0; }
+.k-lift-6 { opacity: 1; }
+.k-lift-1 { animation: k-lift-1 2300ms step-end infinite; }
+@keyframes k-lift-1 { 0% { opacity: 1; } 11.304% { opacity: 0; } 89.565% { opacity: 1; } 100% { opacity: 1; } }
+.k-lift-2 { animation: k-lift-2 2300ms step-end infinite; }
+@keyframes k-lift-2 { 0% { opacity: 0; } 11.304% { opacity: 1; } 22.609% { opacity: 0; } 100% { opacity: 0; } }
+.k-lift-3 { animation: k-lift-3 2300ms step-end infinite; }
+@keyframes k-lift-3 { 0% { opacity: 0; } 22.609% { opacity: 1; } 27.391% { opacity: 0; } 85.652% { opacity: 1; } 89.565% { opacity: 0; } 100% { opacity: 0; } }
+.k-lift-4 { animation: k-lift-4 2300ms step-end infinite; }
+@keyframes k-lift-4 { 0% { opacity: 0; } 27.391% { opacity: 1; } 43.913% { opacity: 0; } 100% { opacity: 0; } }
+.k-lift-5 { animation: k-lift-5 2300ms step-end infinite; }
+@keyframes k-lift-5 { 0% { opacity: 0; } 43.913% { opacity: 1; } 48.696% { opacity: 0; } 81.739% { opacity: 1; } 85.652% { opacity: 0; } 100% { opacity: 0; } }
+.k-lift-6 { animation: k-lift-6 2300ms step-end infinite; }
+@keyframes k-lift-6 { 0% { opacity: 0; } 48.696% { opacity: 1; } 81.739% { opacity: 0; } 100% { opacity: 0; } }
+
+/* Anything endless carries .k-loop, and stops for anyone who asked for less motion.
+   After the loops above, and one element heavier, so it always wins. */
+html.calm .k-loop { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html .k-loop { animation: none; }
+}

@@ -1,6 +1,8 @@
 # Contract: the live workout
 
-Squad B. Part 1 is for every squad, part 2 is for the Director. `B1` to `B5` name the Phase 1 piece that delivers a line.
+Squad B. Part 1 is for every squad, part 2 is the queue's Core changes (F-A0 applies them).
+
+**28 December, frontend first.** Everything under "Endpoints" and "Records", marked `B1` or `B2`, is **parked**: it is what the server will do later. The columns are already merged. **F-B0** builds "On the phone" now, over today's endpoints, under the same names. What differs until B1 and B2 land is listed there.
 
 # Part 1
 
@@ -55,25 +57,27 @@ interface ServerSet { id; uid; exerciseId: string | null; exerciseName; setNumbe
 ## On the phone
 
 ```ts
-// '@/lib/offline' (B4). All of them queue first, work with no signal, and take a temp id
+// '@/lib/offline' (F-B0; the two marked `later` come with B2). All queue first, work with no signal, and take a temp id
 queueStartSession(workoutType, workoutPlanId, plan, routineId?): number
 queuePutSet(sessionId, set: PutSet): boolean                // false: the phone is full, see "Full" in part 2
 queueRemoveSet(sessionId, uid: string): void
-queuePlan(sessionId, plan: LivePlan): void                  // only the newest waits
+queuePlan(sessionId, plan: LivePlan): void                  // later. Only the newest waits
 queueCompleteSession(sessionId, finish: FinishPayload): boolean    // false: already finished or already queued (19)
 queueBinSession(sessionId): void                            // a running or a past one
-queueExerciseNote(exerciseId, text, pinned): void
+queueExerciseNote(exerciseId, text, pinned): void           // later. Until then notes stay on the phone, `lib/api/lift-notes.ts` (F-B5)
 materializeSets(sessionId): CachedSet[]                     // each with `uid` and `state: 'saved' | 'waiting' | 'refused'`, plus `reason`
 syncState(): { pending; refused; needsLogin; full }   getRefused(): RefusedOp[]   retryRefused(ids?)   dropRefused(ids)
 ```
 
 - **E:** `queueTags` goes right after `queueCompleteSession`. A refused `tag` or `react` lands in the refused list too; say in its `settled` which refusals are fine to forget (`post_unavailable`).
 - **A:** the offline line and the Log out question read `syncState()`. `refused > 0` says "2 sets couldn't be saved" and opens the list: reason, Try again, Throw away. No screen may hide it.
+- **Until B1 and B2:** the server ignores `clientId`, `uid`, `startedAt`, `finishedAt`, `editedAt` and `hideBodyweight`, which are sent anyway. So a workout synced late has the server's clock, a changed plan stays on its own phone, and an own lift's set is stored by name only.
+- **For other squads' screens:** `useStartWorkout()` is the one way to start (F-B2), `fillBuilder()` puts any list of lifts in the builder (F-B2), `LiftPicker` and `LiftHowTo` (F-B1), `PrivacySheet` (F-B6), `pendingWin()` (F-B7), `RefusedSheet` and `WorkoutDock` (F-B4).
 - Storage names, through `readMine`: `reprush_op_v2/<op>`, `reprush_refused_v1/<op>`, `reprush_working_copy_v1/<session>`, `reprush_lift_info_v1`. `reprush_rest_v1` gains `sessionId`, `row` and `startedAt`.
 
 ## Needs from others
 
-- **D, for case 16 (before B5):** `GET /ranks/targets?ids=a,b&unit=kg|lb` → `{ [exerciseId]: { rank: Rank | null; next: NextTarget | null } }`, one snapshot for all ids, targets in steps the person can load (2.5 kg or 5 lb), `weightKg` exact, not rounded again. Today each card costs its own snapshot of every set. Until it exists B5 calls `/ranks/exercise/:id` for the lifts that changed.
+- **D, for case 16 (parked, with the server):** `GET /ranks/targets?ids=a,b&unit=kg|lb` → `{ [exerciseId]: { rank: Rank | null; next: NextTarget | null } }`, one snapshot for all ids, targets in steps the person can load (2.5 kg or 5 lb), `weightKg` exact, not rounded again. Today each card costs its own snapshot of every set. Until it exists F-B3 calls `ranksApi.lift` for the open card and after its sets sync.
 - **D:** `startSession` belongs to B1, which stores `timeZone` (checked with `Intl`). D1 should leave that function alone.
 - **E:** `forgetPost` (E1), `queueTags`, `loadTaggable` (E4), `gone` in shared routines (used in B's Phase 2).
 
@@ -84,11 +88,11 @@ syncState(): { pending; refused; needsLogin; full }   getRefused(): RefusedOp[] 
 | From | To |
 |---|---|
 | `offline-core.ts` | `frontend/src/lib/offline/core.ts`. Includes A's five edits from `accounts.md` |
-| `offline-workout.ts` | `frontend/src/lib/offline/workout.ts`. Includes A's edits. In use until B4 |
+| `offline-workout.ts` | `frontend/src/lib/offline/workout.ts`. Includes A's edits. F-B0 changes it |
 | `atomic-saver.ts` | `backend/src/common/atomic-saver.ts` |
 | `outbox-core.mjs`, `outbox-workout.mjs` | `tools/checks/` |
 
-Put A's `account.ts` in first, with the edit below. Delete `tools/checks/offline-split.mjs` and `fixtures/offline-old.ts`: the behaviour changes on purpose, and their own header says to retire them then.
+Put A's `account.ts` in first: it already has `namesMine` and the logout rule this queue needs. `accounts.md` lists the edits to the files around it. Delete `tools/checks/offline-split.mjs` and `fixtures/offline-old.ts`: the behaviour changes on purpose, and their own header says to retire them then.
 
 ```ts
 // lib/offline/index.ts, instead of the './core' line
@@ -96,33 +100,11 @@ export {
   dropRefused, flushOutbox, getRefused, pendingCount, resolveSessionId, retryRefused, startAutoSync, subscribe, syncState,
 } from './core';
 export type { RefusedOp } from './core';
-// with B4 also, from './workout': queueBinSession, queueExerciseNote, queuePlan, queuePutSet, queueRemoveSet
+// with F-B0 also, from './workout': queueBinSession, queuePutSet, queueRemoveSet
 
 // lib/offline/social.ts, first line of queueReaction, and import `removeOps` instead of `getQueue, setQueue`
   // One that was already sent stays: the server may have it, and this one goes after it.
   removeOps<ReactOp & { tries?: number }>((op) => op.kind === 'react' && op.sessionId === sessionId && !op.tries);
-
-// lib/account.ts: take 'reprush_working_copy_v1' out of WORKOUT_KEYS, and add below that list
-/** The same, for things stored one name each: waiting writes, refused writes, live workout copies. */
-const WORKOUT_PREFIXES = ['reprush_op_v2/', 'reprush_refused_v1/', 'reprush_working_copy_v1/'];
-
-// lib/account.ts, the whole of tidy()
-function tidy(id: string, everything = false) {
-  const mine = names().filter((k) => k.endsWith(`:${id}`));
-  const unsent = JSON.parse(get(`${WORKOUT_KEYS[0]}:${id}`) || '[]').length > 0
-    || mine.some((k) => k.startsWith(WORKOUT_PREFIXES[0]) || k.startsWith(WORKOUT_PREFIXES[1]));
-  const running = get(`${WORKOUT_KEYS[3]}:${id}`) !== null;
-  const isWork = (k: string) => WORKOUT_KEYS.includes(k.slice(0, -id.length - 1)) || WORKOUT_PREFIXES.some((p) => k.startsWith(p));
-  const keep = !everything && (unsent || running);
-  for (const key of mine) if (!keep || !isWork(key)) drop(key);
-}
-
-// lib/account.ts, above dropMine
-/** What follows `prefix` in every name this account stored that starts with it. */
-export function namesMine(prefix: string): string[] {
-  const end = `:${account()}`;
-  return account() ? names().filter((k) => k.startsWith(prefix) && k.endsWith(end)).map((k) => k.slice(prefix.length, -end.length)) : [];
-}
 ```
 
 ```ts
@@ -157,6 +139,6 @@ Measured on a 1.7 MB database: a refused insert beside a normal save lost the no
 
 **Keys and old queues.** A key lives 30 days, a queue can be older. `clientId` and `uid` on the rows are the second guard: any write can be sent again at any age.
 
-**A start answered without a number for `id`** (a key from before the change) is never mapped. The phone looks for its workout among the open ones (same name, not known here, begun nearest). None there means the server never got that far, so it starts again under a new key. If the lookup fails too, all of it waits. Checks: the first three drills in `outbox-workout.mjs`. From B4 on it simply starts again under a new key, because `clientId` gives the same workout.
+**A start answered without a number for `id`** (a key from before the change) is never mapped. The phone looks for its workout among the open ones (same name, not known here, begun nearest). None there means the server never got that far, so it starts again under a new key. If the lookup fails too, all of it waits. Checks: the first three drills in `outbox-workout.mjs`. Once B1 lands it simply starts again under a new key, because `clientId` gives the same workout.
 
-**One hole left in the interceptor:** the key is stored before the write runs. If the Pi stops in between, the row stays without an answer and the replay says `duplicate: true` for a set that was never stored. B4 treats such an answer to a workout write as "not known" and sends it once more under a new key. Bodyweight, reactions and claims keep the hole; storing the key together with its answer after the write would close it, since `running` already covers the time in between.
+**One hole left in the interceptor:** the key is stored before the write runs. If the Pi stops in between, the row stays without an answer and the replay says `duplicate: true` for a set that was never stored. F-B0 treats such an answer to a workout write as "not known" and looks for the set on the server, and if it isn't there sends it once more under a new key. Bodyweight, reactions and claims keep the hole; storing the key together with its answer after the write would close it, since `running` already covers the time in between.

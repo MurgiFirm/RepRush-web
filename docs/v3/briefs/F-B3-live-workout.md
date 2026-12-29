@@ -2,7 +2,7 @@
 
 Screens: `session`, `keypad`, `leave`, `nosets`, and set options (warm-up, effort, delete) from PLAN section 6.
 
-**After:** F-B0, F-B1, F-B2. **Kit used:** A2 `Button IconButton Card ListRow ChipRow SwitchRow`; A3 `Screen Sheet Dialog ask toast ErrorState Bone useGo useOnline`; A4 `SetHead SetRow RankToBeat RankPlate useFormat clock parseNum`; A6 `usePrefs`.
+**After:** F-B0, F-B1, F-B2, F-D0 (`ranksApi.lift`). **Kit used:** A2 `Button IconButton Card ListRow ChipRow SwitchRow`; A3 `Screen Sheet Dialog ask toast ErrorState Bone useGo useOnline`; A4 `SetHead SetRow RankToBeat RankPlate useFormat clock parseNum`; A6 `usePrefs`.
 
 **Goal.** Log a set in two taps, with numbers from last time already there. Whatever happens to the phone, the screen comes back exactly as it was.
 
@@ -22,7 +22,7 @@ Read "Rules for every squad B screen" in `F-B1-lift-sheets.md` first.
 
 The address may hold a temp id (below 0) for ever: resolve it with `resolveSessionId` on every read and **never change the address**, or the page remounts under a thumb. Delete `app/workout/session/`.
 
-Open: `loadWorking(id)`; else the cached workout's plan; else `openUnfinished(id)`. Then `setActiveSession`. Read again on `subscribe`, `subscribeWorking` and `subscribeActiveSession`. Rows come from `bind(plan, materializeSets(id))`; orphans go through `adopt` into the working copy. No copy of plan, drafts or sets in React state.
+Open: `loadWorking(id)`; else the cached workout's plan; else `openUnfinished(id)`. Then `setActiveSession`. Read again on `subscribe`, `subscribeWorking` and `subscribeActiveSession`. Rows come from `bind(plan, materializeSets(id))`; orphans go through `adopt` into the working copy. No copy of plan, drafts or sets in React state. **Call `pinRows(plan, materializeSets(id))` before `adopt` and before every plan edit** (moving a card too): sets this phone did not tick are matched by number, and an edit without it moves them to another row. Effort picked on an unticked row is kept in `Draft.rpe`.
 
 - Loading: `Bone`s. Offline and unknown here: `ErrorState` "this workout", with **Home**.
 - Finished already: `replace` to `/workout/summary/<id>?step=1`. Not found: `EmptyState` `sad`, "This workout is gone.", "It was binned, maybe on another phone.", **Back to Train**.
@@ -80,9 +80,9 @@ Changing a ticked set: tap a number, type, and on Next or on closing the keypad 
 
 `useLiftInfo(ids, sessionId): Record<id, { prev: { setNumber; weightKg; reps }[]; best: { weightKg; reps } | null; rank: Rank | null; next: Next | null }>`, saved as `reprush_lift_info_v1` and shown from there first.
 
-- `workoutsApi.getPrevious(id)` for all lifts, three at a time. An answer whose `sessionId` is this workout is ignored and the saved one stays. `best`: the heaviest in `prev` or in one `getPRs()` call, by name.
-- `ranksApi.exercise(id)` only for the open card, and again when a set of that lift changes from waiting to saved (16). Own lifts: never.
-- Strip: "Do this for Gold III", target `next.loads?.[unit]`, else `next.weightKg` rounded **up** to the step and `next.reps`. `progress` × 100. A tick that beats it (`weight × (1 + min(reps, 12) / 30)` is as much or more; for bodyweight lifts both numbers are) fills the bar at once and says "You just hit Gold III." until the new answer comes. No `next` with a rank: "Nothing left to beat. Olympian." No rank and no `next`: no strip.
+- `workoutsApi.getPrevious(id)` for all lifts, three at a time. An answer whose `sessionId` is this workout is ignored and the saved one stays. `best`: the heaviest in `prev` or in one `getPRs()` call, by name (`exerciseType` there).
+- `ranksApi.lift(id, user)` only for the open card, and again when a set of that lift changes from waiting to saved (16). Own lifts: never.
+- Strip, when `nextState` is `climbing`: "Do this for Gold III", target `targetWords(next, unit)`, `progress` as given (0 to 100). A tick that beats it (`weight × (1 + min(reps, 12) / 30)` is as much or more; for bodyweight lifts both numbers are) fills the bar at once and says "You just hit Gold III." until the new answer comes. `top`: "Nothing left to beat. Olympian." `needs` and `unranked`: no strip.
 
 ### Finishing
 

@@ -185,9 +185,12 @@ export const setupStatus = (id: number): Status => (typeof window === 'undefined
 /** Right after an account is made. The only way into setup. Safe to repeat. The empty answers mean "just started": see `setupHref`. */
 export function openSetup(id: number) {
   if (marks()[id]) return;
+  notLater();
   write(OPEN, { ...marks(), [id]: 'open' });
   storeSetup(id, { answers: {}, unsent: [] });
 }
+/** Does anybody who used this phone still owe setup? For a signed-out visit to a setup address: they need Log in, not the slides. */
+export const anyoneOpen = () => Object.keys(marks()).length > 0;
 /** Everything is saved. The explainers are left. */
 export function finishSetup(id: number) { write(OPEN, { ...marks(), [id]: 'tour' }); }
 /** The tour is done or skipped. Nothing about setup stays on the phone. */
@@ -197,10 +200,11 @@ export function closeSetup(id: number) {
   drop(ANSWERS(id));
 }
 
-/** "Go to the app for now". Until the app is opened again, so nobody can be stuck in setup without a signal. */
-export function setupLater() { try { window.sessionStorage.setItem(LATER, '1'); } catch { memory.set(LATER, '1'); } }
-const putOff = () => {
-  try { return memory.has(LATER) || window.sessionStorage.getItem(LATER) === '1'; } catch { return memory.has(LATER); }
+/** "Go to the app for now". For this account, until the app is opened again, so nobody can be stuck in setup without a signal. */
+export function setupLater(id: number) { try { window.sessionStorage.setItem(LATER, `${id}`); } catch { memory.set(LATER, `${id}`); } }
+function notLater() { memory.delete(LATER); try { window.sessionStorage.removeItem(LATER); } catch { /* was never stored */ } }
+const putOff = (id: number) => {
+  try { return (memory.get(LATER) ?? window.sessionStorage.getItem(LATER)) === `${id}`; } catch { return memory.get(LATER) === `${id}`; }
 };
 
 /**
@@ -209,7 +213,7 @@ const putOff = () => {
  */
 export function setupHref(id: number): string | null {
   const status = setupStatus(id);
-  if (!status || putOff()) return null;
+  if (!status || putOff(id)) return null;
   const saved = loadSetup(id);
   return saved ? hrefOf(resumeAt(status, saved.answers) as StepId) : '/welcome?setup=1';
 }

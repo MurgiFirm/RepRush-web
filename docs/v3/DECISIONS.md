@@ -21,3 +21,32 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 15 | A workout keeps the time zone it began in | Flying home never moves old days |
 | 16 | The theme choice stays on the phone | It must be known before the first paint |
 | 17 | **Owner, 28 December: no backend work until the frontend is complete and its flow is correct** | Changes the order in PLAN.md section 7. Screens run on the backend as it is; anything missing uses sample data from `frontend/src/lib/sample/`, returned by the `lib/api` function |
+| 18 | `user` on the phone means whose data it is, and it outlives the login | An expired login must not hide or lose that person's unsent workout |
+| 19 | Only a 401 ends a login | A 403 means "not allowed to do this one thing" |
+| 20 | Logging out, or a different person logging in, reloads the whole page | The only sure way to leave nothing of the last person in memory |
+| 21 | Preferences the server does not know yet stay on this phone, per account | They work now and move to the server when the backend is built |
+| 22 | Screen addresses come from SCREENS.md | One place to look them up |
+| 23 | `postWorkouts` replaces `autoShare` | One question, "who sees my workouts", instead of two switches that can disagree |
+| 24 | Private people are found only by their full username | A partial match would give away that they exist |
+| 25 | A Spark refund is paid once per theme, on the next read (server, parked) | No one-off script to run, and it cannot pay twice |
+| 26 | Old pages sit in `OldFrame` inside the new shell until they are rewritten | One top bar everywhere while screens are converted one by one |
+| 27 | Finish during a rest really finishes the workout | A button must do what it says |
+| 28 | Every routine row opens its details | One tap, one meaning |
+| 29 | No Time or Distance lifts yet | The server cannot store them, and sample data is never allowed for a set |
+| 30 | Changed plans and notes stay on one phone for now | Needs the parked server |
+| 31 | One lift picker, Train's (F-B1); Strength uses it | Two would drift apart |
+| 32 | Missing sex or bodyweight is asked for in a sheet on Ranks | That is where it is needed |
+| 33 | Win and level moments come at least 5 minutes apart; "stay" in a league shows nothing | Celebrations that never stop mean nothing |
+| 34 | People you may know show a body map, not a photo | Less exposure of strangers |
+| 35 | Leaderboards drop relative, Wilks and progress | They exposed bodyweights |
+| 36 | A blocked profile and a missing one look identical | Otherwise the block shows |
+| 37 | Editing a past workout sends the new set before deleting the old one | A failure in between leaves an extra set, never a lost one |
+| 38 | Level rewards are claimed from a list; 18 old achievements become five medal families | From the design |
+| 39 | **Owner, 28 December: strictly follow the OpenPencil design** | `RepRush-v2.fig` is the law. Every screen is held against a picture cut from it; a visible difference fails review |
+| 40 | **Owner, 28 December: also an Android app, in React Native, on the Android Studio emulator** | Lives in `mobile/`, built in copy `m`. Web and app share their logic and colours; only the drawing is written twice |
+| 41 | The app's look, parts and frame start now; each app screen follows its web screen once that has passed | The flow is settled once, and mistakes are not made twice |
+| 42 | One unfinished setup resumes on the same phone only | Frontend-first; the server keeps it later |
+| 43 | **Owner, 28 December: many more micro-animations, very smooth** | `MOTION.md` lists them for web and app; reviewers check it |
+| 44 | Ticking numbers (rest, set timer) are set in Dela with `tabular-nums` | Zen Kaku has no tabular figures, so a clock in it wobbles |
+| 45 | In Chalk the browser bar stays dark until the app has started | A flash of the bar only; the page itself is right from the first frame |
+| 46 | Where a brief and the design picture differ on a control (wheel, stepper number, tab pill, locked card, switch when off), the picture wins | Decision 39 |

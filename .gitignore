@@ -83,3 +83,6 @@ frontend/public/fallback-*.js
 
 # Robot output: screenshots and reports.
 tools/robot/out/
+
+# Reference pictures cut from the design file: python tools/design-ref/build.py
+tools/design-ref/out/

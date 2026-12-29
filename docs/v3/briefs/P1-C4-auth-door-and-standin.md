@@ -1,5 +1,7 @@
 # P1-C4: One door for signing in, and a local stand-in
 
+> **Parked** (decision 17, frontend first). The door moved to `F-C2` and `F-C3`, with a sample door in place of the stand-in server. Left for later: nothing, unless the stand-in server is still wanted.
+
 **Goal.** Screens talk to one hook, `useAuthDoor()`, and don't know whether Clerk, a local stand-in or plain passwords is behind it. The stand-in lets us click through Google, Facebook, the email code and the reset code here, and cannot exist on a server.
 
 **Order.** After C1 and C3. Can be built at the same time as C5. Files shared with C5: none.

@@ -1,6 +1,6 @@
 # F-D5: the rank calculator
 
-**Needs** F-D0, the kit and the new shell. Beside F-D2, F-D3, F-D6, F-D7. Frontend only.
+**Needs** F-D0, F-B1 (its `LiftPicker` and `useLifts`), the kit and the new shell. Beside F-D2, F-D3, F-D6, F-D7. Frontend only.
 
 **Goal.** Type a lift, get a rank, with a proper win when it lands. Save it if you really did it, and look back at what you checked.
 
@@ -9,9 +9,10 @@
 ## Read first
 
 - `F-D0-answers.md`: "Every Strength screen", `ranksApi.check`.
-- `docs/brand-anime/round-3/build/screens-b.js` 46–47, `screens-c.js` 100 and 104. Picture: `preview/ranks.png`.
+- `docs/brand-anime/round-3/build/screens-b.js` 45–46, `screens-c.js` 101 and 105. Picture: `preview/ranks.png`.
 - `frontend/src/app/(tabs)/ranks/calculator.tsx` 27–150: the featured lifts, the history's shape and storage name, the age sum. Keep all three.
 - `backend/src/ranks/ranks.controller.ts` 54–92: `record` stores a real workout with one set. That is why it must run once.
+- `docs/v3/briefs/F-B1-lift-sheets.md`, `lib/workout/lifts.ts` and `lift-picker.tsx`: how to choose a lift.
 - `docs/v3/contracts/accounts.md`, "Names": `readMine`, `writeMine`. If `frontend/src/lib/account.ts` doesn't exist yet, read and write `localStorage` in one small file, `components/strength/calc-store.ts`, and nowhere else.
 
 ## Build
@@ -20,20 +21,16 @@
 
 `Check = { at; exerciseId; name; weightKg; reps; rank; next; saved }`, newest first, 20 at most, name `reprush_calc_history_v1`. `readChecks()`, `addCheck(c)`, `markSaved(at)`. Old rows have no `next`: allow it to be missing. A row that doesn't look right is skipped, not a crash.
 
-### `components/strength/lift-picker.tsx`
-
-`LiftPicker { open, onClose, onPick(exercise), title? }`, a `Sheet`: `SearchField label="Search lifts" recent="lifts"`, your ranked lifts first ("Your lifts"), then the catalogue ("All lifts"), 40 rows and `MoreRows`. Search matches every word in any order. Nothing found: "No lift called “{words}”. Try the muscle instead." Row: name, main muscle and equipment. Lifts from `useCatalog` in `components/workout/exercise-picker.tsx`. F-D6 uses this sheet too.
-
 ### `/ranks/calculator`
 
 `BackBar title="Rank calculator" parent="/ranks"`.
 
-- ‹ name ›: `IconButton`s "Previous lift", "Next lift" through the featured lifts, round and round. The name is a button that opens `LiftPicker`; under it "Barbell, back and legs". `?lift=<id>` starts there. The last lift used is kept while the app is open.
+- ‹ name ›: `IconButton`s "Previous lift", "Next lift" through the featured lifts, round and round. The name is a button that opens `LiftPicker title="Pick a lift"`; under it "Barbell, back and legs". A home-made lift (`own`) can't be ranked: toast "Home-made lifts can't be ranked." and the old one stays. `?lift=<id>` starts there. The last lift used is kept while the app is open.
 - `RepLifting height={236}`, 150 when the window is under 700 high.
 - `Stepper` Weight: 0 to 500 kg, step `useFormat().step`, shown in the person's unit, stored in kg. Reps: 1 to 30. Starts on your best set for that lift if it is ranked, else 60 kg or 135 lb × 5; bodyweight lifts start at 0 and the label reads "Added weight". Above 12 reps: "Ranks count up to 12 reps." Weight 0 on any other lift: the button is off, "Put some weight on it."
 - `SwitchRow` "Save this rank", "For lifts you did before RepRush". Off at first.
 - Foot: "Get my rank", quiet "Past checks" → `/ranks/calculator/history`.
-- No bodyweight or sex on the account: the "Two things first" card from `components/strength/needs-card.tsx`, and the button is off. F-D3 makes that card; if it isn't merged, make it there with the words in F-D3, "You".
+- No bodyweight or sex on the account: the "Two things first" card from `components/strength/needs-card.tsx`, and the button is off. F-D3 makes that card; if it isn't merged, make it there as F-D3 describes it under "You".
 - **Get my rank:** `check`; with the switch on, `record` right after. Then `addCheck`, then go to the result. If `check` works and `record` fails: show the result unsaved, toast "Couldn't save it. Try Save it below." (`bad`). Offline: off, "Needs a connection."
 
 ### `/ranks/calculator/result`

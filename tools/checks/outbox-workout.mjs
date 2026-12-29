@@ -37,7 +37,7 @@ const working = url(workingCode);
 const restStore = url(use(js(at('src/lib/workout/rest-store.ts')), {
   react: url('export const useSyncExternalStore = () => null;'),
   '../account': account,
-  '../feedback': url(use(js(at('src/lib/feedback.ts')), { './account': account })),
+  '../feedback': url(use(js(at('src/lib/feedback.ts')), { './account': account, './prefs-shape': url(js(at('src/lib/prefs-shape.ts'))) })),
   './rest': url(js(at('src/lib/workout/rest.ts'))),
 }));
 const W = await import(url(use(js(workoutFile), {

@@ -94,3 +94,6 @@
 
 html.calm [class*='kc-'],
 html.calm [class*='kc-']::after { transition: none !important; animation: none !important; }
+
+/* On a rank's colour the empty part of a bar is a shade of that colour. */
+.kc-tier [role='progressbar'] .bg-raise { background-color: rgb(var(--k-ink) / 0.25); }

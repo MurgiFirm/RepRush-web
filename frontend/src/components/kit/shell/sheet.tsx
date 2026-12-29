@@ -92,7 +92,7 @@ const Surface = forwardRef<HTMLDivElement, SurfaceProps>(function Surface({ art,
     ? { ...rise(), initial: { y: 24, opacity: 0 }, animate: { y: 0, opacity: 1 }, exit: { y: 24, opacity: 0 } }
     : rise();
   return (
-    <div ref={ref} className={cn('kit ks-layer', !present && 'ks-closing')}>
+    <div ref={ref} className={cn('kit ks-layer', !present && 'ks-closing', art && 'ks-with-art')}>
       <Radix.Overlay asChild>
         <motion.div
           {...fade()}

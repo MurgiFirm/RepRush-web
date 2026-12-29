@@ -52,3 +52,6 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 46 | Where a brief and the design picture differ on a control (wheel, stepper number, tab pill, locked card, switch when off), the picture wins | Decision 39 |
 | 47 | The not-found, error and offline screens draw Rep large with the buttons at the foot (`MessagePage`), not the small `EmptyState` | Decision 46: the design picture wins |
 | 48 | A 401 on a phone nobody has ever logged in on no longer jumps to the login page | A stranger must be able to see "Wrong gym.", and `/home` sends them to `/welcome` |
+| 49 | The recovery battery is `fire` even when ready, not `done` as F-D2 says | The design picture wins |
+| 50 | The old "Workout in progress" bar hides on Home | Home’s first card already says it; the design shows no bar there |
+| 51 | "Couldn’t refresh" lines hide while offline | One offline line at the top says it once, not once per card |

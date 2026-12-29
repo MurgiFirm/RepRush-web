@@ -15,5 +15,7 @@ const PATTERNS = {
 };
 
 export function feel(kind: keyof typeof PATTERNS): void {
+  // A buzz before the first tap is refused by the browser, loudly.
+  if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive === false) return;
   haptic(PATTERNS[kind]);
 }

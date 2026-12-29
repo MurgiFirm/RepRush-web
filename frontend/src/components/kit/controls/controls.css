@@ -1,0 +1,96 @@
+/*
+ * What Tailwind cannot say for the controls: the spring back from a press, the
+ * small fades, the stretched tap layer, scrollers, and fitting a big number to
+ * its box. Every class starts with kc-.
+ *
+ * Load-bearing: only transform, opacity and colour ever move (MOTION.md), and
+ * `html.calm` (less motion) stops all of it at the end state.
+ */
+
+/* Press: down in 80 ms, back with a little spring. */
+.kc-btn.k-press,
+.kc-scale,
+.kc-row { transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.kc-btn.k-press:active:not(:disabled),
+.kc-scale:active:not(:disabled),
+.kc-row:has(> .kc-tap:active) { transition-duration: 80ms; }
+.kc-scale:active:not(:disabled):not([aria-disabled='true']) { transform: scale(0.98); }
+.kc-chip.kc-scale:active:not(:disabled) { transform: scale(0.95); }
+.kc-row:has(> .kc-tap:active:not([aria-disabled='true'])) { transform: scale(0.98); }
+/* Off with a reason does not give way. */
+.kc-btn.k-press[aria-disabled='true']:active { transform: none; }
+
+/* Colours cross-fade; fills do it with their own opacity. */
+.kc-fade { transition: opacity 160ms ease-out, color 160ms ease-out; }
+.kc-chip.kc-scale { transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), color 160ms ease-out; }
+
+/* Something that just appeared. */
+.kc-in { animation: kc-in 180ms ease-out; }
+@keyframes kc-in { from { opacity: 0; transform: translateY(4px); } }
+
+.kc-spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  border: 3px solid currentColor;
+  border-top-color: transparent;
+  animation: kc-spin 700ms linear infinite;
+}
+@keyframes kc-spin { to { transform: rotate(360deg); } }
+
+/* The tap layer of a row: its one control, stretched over the row. */
+.kc-tap::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.kit .kc-tap:focus-visible { outline: none; }
+.kit .kc-tap:focus-visible::after { outline: 3px solid rgb(var(--k-fg)); outline-offset: 2px; }
+/* A row's own end: taps fall through it, except onto its controls. */
+.kc-end { pointer-events: none; }
+.kc-end :is(a, button, input, select, textarea, label) { pointer-events: auto; }
+
+/* 52 by 32 to see, 44 high to touch. */
+.kc-switch::after { content: ''; position: absolute; inset: -6px 0; }
+
+/* One line of chips, to the edge of the screen or the card. Room for the focus ring. */
+.kc-chiprow {
+  min-width: 0;
+  overflow-x: auto;
+  margin: -6px -20px;
+  padding: 6px 20px;
+  scroll-padding-inline: 20px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.kc-card .kc-chiprow { margin-inline: -16px; padding-inline: 16px; }
+.kc-chiprow::-webkit-scrollbar,
+.kc-scroll::-webkit-scrollbar { display: none; }
+.kc-scroll { scrollbar-width: none; overscroll-behavior: contain; }
+
+/* Tabs that do not fit: smaller, then two to a row. */
+.kc-seg { font-size: 0.875rem; line-height: 1.4; }
+.kc-seg:not([data-fit='0']) { font-size: 0.75rem; }
+.kc-seg[data-fit='2'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kc-seg[data-fit='3'] { display: grid; grid-template-columns: minmax(0, 1fr); }
+.kc-seg[data-fit='3'] .kc-seg-label { white-space: normal; overflow-wrap: anywhere; }
+
+/* A big number shrinks to its box before it spills, at any text size. */
+.kc-measure { container-type: inline-size; }
+.kc-fit { font-weight: 400; font-size: min(var(--kc-size), calc(100cqw / var(--kc-ems))); }
+
+/* Fields: the red edge is the focus mark, as the design draws it. */
+.kit .kc-input:focus-visible { outline: none; }
+.kit .kc-input[aria-invalid='true']:focus-visible { outline: 2px solid rgb(var(--k-fg)); }
+.kc-input { color-scheme: dark; }
+:root.light .kc-input { color-scheme: light; }
+.kc-input[type='date'],
+.kc-input[type='time'] { -webkit-appearance: none; appearance: none; text-align: left; }
+/* The phone's date text cannot wrap, so it grows only while it fits. Never under 16 px. */
+.kc-input.kc-input[type='date'],
+.kc-input.kc-input[type='time'] { font-size: max(16px, min(1rem, 5vw)); }
+.kc-search input::-webkit-search-cancel-button { display: none; }
+
+.kc-code:has(input:focus) .kc-next { border-color: rgb(var(--k-rush)); }
+.kc-code:has(input[aria-invalid='true']:focus) .kc-next { outline: 2px solid rgb(var(--k-fg)); }
+
+.kc-file:has(input:focus-visible) { outline: 3px solid rgb(var(--k-fg)); outline-offset: 2px; }
+
+html.calm [class*='kc-'],
+html.calm [class*='kc-']::after { transition: none !important; animation: none !important; }

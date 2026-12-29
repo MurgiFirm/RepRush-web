@@ -67,3 +67,6 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 61 | "Pick for me" says how recovered you are, not which day it will build | The server picks the muscles, so naming a day could be wrong |
 | 62 | Tapping a lift on Train opens "How to do it"; the dots open Swap | The old builder had how-to in its menu, and Swap has no room for it |
 | 63 | The old live workout now reads the new tracker settings, and shows an empty workout instead of loading for ever | Both pages must agree until the new live workout lands |
+| 64 | Until their pages are drawn: History and Calendar open the old progress page, Rewards the old quests panel, Titles the old inventory | Every door on Profile has to lead somewhere |
+| 65 | The gear and "Privacy and safety" open the old settings at `/profile/settings` | `/settings` is not built yet |
+| 66 | The Totals card on Profile writes its three figures one size smaller | The design has no Totals card, and three large figures do not fit a phone |

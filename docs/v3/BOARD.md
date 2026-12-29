@@ -18,7 +18,7 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 | Squad | Piece | State |
 |---|---|---|
 | A | A1 colours, fonts, themes, logo, art | merged |
-| A | A2 controls | building |
+| A | A2 controls | merged |
 | A | A3 sheets, bars, shell | building |
 | A | A4 plates, charts, Rep | building |
 | A | A5 settings, delete, export (server) | parked |
@@ -45,7 +45,7 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 
 ## Build order for the screens
 
-1. Building now: A2 (`a`), A3 (`a2`), A4 (`d`), F-A0 (`c`). Waiting for a slot: F-E0 (`e`), robot (`b`). Done: P1-B3, A1, F-D1, F-D0, offline start-up.
+1. Building now: A3 (`a2`), A4 (`d`), F-A0 (`c`). Done too: A2. Waiting for a slot: F-E0 (`e`), robot (`b`). Done: P1-B3, A1, F-D1, F-D0, offline start-up.
 2. After A1: A2, A3, A4 side by side. After F-A0 and P1-B3: F-B0.
 3. After the kit and F-A0: F-A1 (the new shell), A6 commit 2, F-E3.
 4. After F-A1: F-B1, F-D2, F-D3, F-D7, F-E1, F-E5.

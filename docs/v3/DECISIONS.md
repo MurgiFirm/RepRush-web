@@ -49,3 +49,4 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 43 | **Owner, 28 December: many more micro-animations, very smooth** | `MOTION.md` lists them for web and app; reviewers check it |
 | 44 | Ticking numbers (rest, set timer) are set in Dela with `tabular-nums` | Zen Kaku has no tabular figures, so a clock in it wobbles |
 | 45 | In Chalk the browser bar stays dark until the app has started | A flash of the bar only; the page itself is right from the first frame |
+| 46 | Where a brief and the design picture differ on a control (wheel, stepper number, tab pill, locked card, switch when off), the picture wins | Decision 39 |

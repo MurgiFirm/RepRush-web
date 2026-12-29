@@ -13,7 +13,8 @@ import { Check, ChevronRight } from 'lucide-react';
 import { authApi, profileApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useTheme } from '@/lib/theme-context';
-import { cachePref } from '@/lib/feedback';
+import { setPref, type Prefs } from '@/lib/prefs';
+import { toast } from '@/components/kit/shell/toast';
 import { SKINS } from '@/lib/skins';
 import { Button } from '@/components/ui/button';
 import { Segmented, Toggle } from '@/components/ui/controls';
@@ -72,12 +73,13 @@ export function SettingsPanel({
   }, []);
 
   const set = async <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
+    const before = prefs[key];
     setPrefs((p) => ({ ...p, [key]: value }));
-    // Haptics, SFX and the rest alert are read from the cached profile blob, not
-    // from this screen's state — patch it too or a flipped switch would only
-    // take effect after the next `/auth/me`.
-    cachePref(key as any, value as any);
-    await profileApi.update({ preferences: { [key]: value } }).catch(() => {});
+    // `setPref` applies it everywhere at once and puts it back if the save fails.
+    await setPref(key as keyof Prefs, value as never).catch((e: Error) => {
+      setPrefs((p) => ({ ...p, [key]: before }));
+      toast(e.message, { bad: true });
+    });
     onChanged();
   };
 

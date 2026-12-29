@@ -13,48 +13,62 @@
  * otherwise a toggle would only take effect on the next session.
  */
 
-import { readMine, writeMine } from './account';
+import { account, readMine, writeMine } from './account';
+import { ON_SERVER, prefsOf, type Prefs } from './prefs-shape';
+
+export type { Prefs } from './prefs-shape';
 
 const USER_CACHE_KEY = 'reprush_user_v1';
+/** Settings the server can't store yet, kept for this account on this phone. */
+const PHONE_KEY = 'reprush_prefs_phone_v1';
 
-/** Mirrors `DEFAULT_PREFERENCES` in `backend/src/profile/profile.service.ts`. */
-const DEFAULTS = {
-  units: 'metric' as 'metric' | 'imperial',
-  weekStart: 'monday' as 'sunday' | 'monday',
-  analysisWindow: 'rolling' as 'rolling' | 'calendar',
-  suggestedWorkouts: true,
-  biggerDiscoveryPosts: false,
-  autoShare: false,
-  haptics: true,
-  sfx: true,
-  restAlert: true,
-};
-
-export type Prefs = typeof DEFAULTS;
-
-export function getPrefs(): Prefs {
-  try {
-    const stored = readMine<{ preferences?: unknown } | null>(USER_CACHE_KEY, null)?.preferences;
-    // The column is a JSON *string* on the entity, so it arrives as one.
-    const prefs = typeof stored === 'string' ? JSON.parse(stored) : stored;
-    return prefs && typeof prefs === 'object' ? { ...DEFAULTS, ...prefs } : DEFAULTS;
-  } catch {
-    return DEFAULTS;
-  }
+/**
+ * Worked out once and kept: the cached person can hold a large photo, and this
+ * is asked for on every row. The same object comes back while nothing changed.
+ */
+let memo: { who: string | null; prefs: Prefs } | null = null;
+/** Changes on their way to the server, so an older answer can't flip them back. */
+const held = new Map<keyof Prefs, unknown>();
+const forget = () => { memo = null; };
+if (typeof window !== 'undefined') {
+  window.addEventListener('reprush:prefs', forget);
+  window.addEventListener('storage', forget);
 }
 
-/** Patch the cached copy so a flipped switch applies before the next `/auth/me`. */
-export function cachePref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
-  const user = readMine<{ preferences?: any } | null>(USER_CACHE_KEY, null);
-  if (!user) return;
-  let prefs = user.preferences ?? {};
-  try {
-    if (typeof prefs === 'string') prefs = JSON.parse(prefs);
-  } catch {
-    prefs = {}; // a broken blob is replaced, not kept
+export function getPrefs(): Prefs {
+  const who = account();
+  if (!memo || memo.who !== who) {
+    const prefs = prefsOf(readMine(USER_CACHE_KEY, null), readMine(PHONE_KEY, {}));
+    memo = { who, prefs: { ...prefs, ...Object.fromEntries(held) } as Prefs };
   }
-  writeMine(USER_CACHE_KEY, { ...user, preferences: JSON.stringify({ ...prefs, [key]: value }) });
+  return memo.prefs;
+}
+
+const changed = () => {
+  forget();
   window.dispatchEvent(new Event('reprush:prefs'));
+};
+export function hold<K extends keyof Prefs>(name: K, value: Prefs[K]) { held.set(name, value); changed(); }
+export function release(name: keyof Prefs) { held.delete(name); changed(); }
+
+/** Store a setting on the phone, so it applies now and after a reload. */
+export function cachePref<K extends keyof Prefs>(name: K, value: Prefs[K]) {
+  if (ON_SERVER.includes(name) || name === 'notifyWorkout') {
+    const user = readMine<{ preferences?: any } | null>(USER_CACHE_KEY, null);
+    if (!user) return;
+    let prefs = user.preferences ?? {};
+    try {
+      if (typeof prefs === 'string') prefs = JSON.parse(prefs);
+    } catch {
+      prefs = {}; // a broken blob is replaced, not kept
+    }
+    writeMine(USER_CACHE_KEY, name === 'notifyWorkout'
+      ? { ...user, remindWorkouts: value }
+      : { ...user, preferences: JSON.stringify({ ...prefs, [name]: value }) });
+  } else {
+    writeMine(PHONE_KEY, { ...readMine<Record<string, unknown>>(PHONE_KEY, {}), [name]: value });
+  }
+  changed();
 }
 
 // ── haptics ─────────────────────────────────────────────────────────
@@ -173,7 +187,5 @@ export const __selfcheck = () => {
       prev = n.at;
     }
   }
-  // Defaults must win when nothing is stored, or a first-run device is silent.
-  if (!DEFAULTS.haptics || !DEFAULTS.sfx) throw new Error('feedback: defaults should be on');
   return 'feedback ok';
 };

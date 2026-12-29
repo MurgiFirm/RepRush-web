@@ -2,6 +2,8 @@
  * The Profile tab: the person, their health log and the store. Routine calls are
  * spread in from `routines.ts` so callers keep using `profileApi.*`.
  */
+import { sample } from '../sample';
+import { ON_SERVER, type Prefs } from '../prefs-shape';
 import api from './client';
 import { routinesApi } from './routines';
 
@@ -13,6 +15,14 @@ export const profileApi = {
   /** Everything the Profile tab renders, in one call. */
   me: (window?: number) => api.get('/profile/me', { params: { window } }),
   update: (body: Record<string, unknown>) => api.patch('/profile', body),
+  /** One setting (contracts/settings.md). `usePrefs` calls it; screens don't. */
+  savePreference: (name: keyof Prefs, value: unknown): Promise<unknown> => {
+    if (ON_SERVER.includes(name)) return api.patch('/profile', { preferences: { [name]: value } });
+    if (name === 'notifyWorkout') return api.patch('/users/profile', { remindWorkouts: value });
+    // SAMPLE: PATCH /profile { preferences }, for the names the server doesn't know yet.
+    // The phone has already stored it, so it still holds after a reload.
+    return sample({ ok: true }, 0);
+  },
   statistics: () => api.get('/profile/statistics'),
   publicProfile: (username: string) => api.get(`/profile/u/${encodeURIComponent(username)}`),
 

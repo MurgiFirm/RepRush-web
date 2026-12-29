@@ -8,7 +8,7 @@
  * account rules live in `account.ts`.
  */
 import { createContext, useContext, useState, useEffect, useReducer, useRef, ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { authApi } from './api';
 import { askForLogin, isPublicRoute } from './api/client';
 import {
@@ -49,12 +49,34 @@ interface User {
   trainingLocation?: string;
 }
 
+/** What every way of logging in answers. */
+interface Session {
+  token?: string;
+  user: User;
+}
+
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  /** `to` is where they go once in. Pass it here: a router call of your own can lose to the fresh page. */
+  login: (email: string, password: string, to?: (user: User) => string) => Promise<User>;
+  /** Every other way in, with what the server answered. Same rule for `to`. */
+  enter: (data: Session, to?: string) => void;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+}
+
+/**
+ * A `?next=` is written by whoever made the link, so only a page of this app is followed:
+ * `javascript:` would run as us, and another site could pose as us. Null for anything else.
+ */
+export function ownPath(next: string | null): string | null {
+  if (!next) return null;
+  try {
+    return new URL(next, window.location.origin).origin === window.location.origin ? next : null;
+  } catch {
+    return null;
+  }
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -64,20 +86,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const pathname = usePathname();
+  const router = useRouter();
   /** The first person this page showed. Screens keep answers in memory, so another one needs a fresh page. */
   const seen = useRef<number | null>(null);
 
-  const accept = (person: User) => {
+  const accept = (person: User, to?: string) => {
     writeMine(USER_CACHE_KEY, person);
     window.dispatchEvent(new Event('reprush:prefs'));
     if (seen.current !== null && seen.current !== person.id) {
-      window.location.reload();
+      // Load where the caller was going. A reload of this page would beat their navigation and lose it.
+      if (to) window.location.replace(to);
+      else window.location.reload();
       return;
     }
     seen.current = person.id;
     setUser(person);
     // Signing in is when a waiting workout should go.
     void flushOutbox();
+    if (to) router.replace(to);
+  };
+
+  const enter = ({ token, user: person }: Session, to?: string) => {
+    // A gym's login page answers 200 too. It must not become the saved profile.
+    if (typeof person?.id !== 'number') throw new Error('that answer was not from our server');
+    if (token) setToken(token);
+    accept(person, to);
   };
 
   /** Keep who is here, or take the cached profile. */
@@ -98,6 +131,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await authApi.me();
       // The server also takes a cookie. With no token nothing may be sent, so that is not a login.
       if (!canSend()) return loginEnded();
+      // A 200 that is not a person (a gym's login page) says nothing about who is here.
+      if (typeof res.data?.id !== 'number') return keep();
       if (String(res.data.id) !== account()) return; // the answer to an older login
       accept(res.data);
     } catch (err: any) {
@@ -116,10 +151,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(NEEDS_LOGIN, redraw);
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, to?: (user: User) => string) => {
     const res = await authApi.login(email, password);
-    if (res.data.token) setToken(res.data.token);
-    accept(res.data.user);
+    enter(res.data, res.data.user && to?.(res.data.user));
     return res.data.user as User;
   };
 
@@ -142,7 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const shown = user && !canSend() && isPublicRoute(pathname ?? '') ? null : user;
 
   return (
-    <AuthContext.Provider value={{ user: shown, loading, login, logout, refresh }}>
+    <AuthContext.Provider value={{ user: shown, loading, login, enter, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

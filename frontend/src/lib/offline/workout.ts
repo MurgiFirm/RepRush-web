@@ -84,6 +84,8 @@ const getCache = (): Record<string, CachedSession> => read(SESSION_KEY, {});
 const setCache = (c: Record<string, CachedSession>) => write(SESSION_KEY, c);
 
 export function cacheSession(sessionId: number, data: any) {
+  // Not a workout: a login page read as one would wipe the sets we hold.
+  if (!Array.isArray(data?.sets)) return;
   const c = getCache();
   // A set keeps the id the page knows it by, so a queued un-tick still finds it.
   const known = new Map((c[String(sessionId)]?.sets ?? []).map((s) => [s.id, s.localId]));
@@ -97,7 +99,7 @@ export function cacheSession(sessionId: number, data: any) {
     // offline has its plan only here until the outbox drains.
     plan: parsePlan(data?.plan) ?? c[String(sessionId)]?.plan,
     notes: data?.notes ?? c[String(sessionId)]?.notes,
-    sets: (data?.sets || []).map((s: any) => ({
+    sets: data.sets.map((s: any) => ({
       id: s.id,
       localId: known.get(s.id) ?? `srv-${s.id}`,
       exerciseName: s.exerciseName,
@@ -274,6 +276,8 @@ registerOp<LogSetOp>('logSet', {
     if (sid < 0) throw new Refused('Its workout never reached the server.');
     const same = sameAccount();
     const { data } = await workoutsApi.logSet(sid, op.payload, op.id);
+    // The set's number, or "had it already". Anything else (another server's JSON) keeps it queued.
+    if (typeof data?.id !== 'number' && !data?.duplicate) throw new Error('the server has not said it has the set');
     const c = getCache();
     const s = c[String(sid)];
     // Into the cached workout before the op leaves the queue, so the tick never blinks.

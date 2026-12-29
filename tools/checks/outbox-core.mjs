@@ -1,6 +1,6 @@
 /**
  * Drills for the outbox engine: `node tools/checks/outbox-core.mjs`, about a second, no server.
- * Optional arguments: another account.ts and core.ts.
+ * Optional arguments: another account.ts, core.ts and api/client.ts.
  *
  * Each tab is its own copy of `account.ts` and `offline/core.ts` over one shared
  * storage. The drills are the ways the old engine lost sets: a login that ran
@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const at = (p) => fileURLToPath(new URL(`../../frontend/${p}`, import.meta.url));
-const [accountFile = at('src/lib/account.ts'), coreFile = at('src/lib/offline/core.ts')] = process.argv.slice(2);
+const [accountFile = at('src/lib/account.ts'), coreFile = at('src/lib/offline/core.ts'), clientFile = at('src/lib/api/client.ts')] = process.argv.slice(2);
 const ts = createRequire(process.env.TS_FROM ?? at('package.json'))('typescript');
 const js = (file) => ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: 'ESNext', target: 'ES2020' } }).outputText;
 const url = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
@@ -50,6 +50,15 @@ async function open() {
 }
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const no = (status, message = 'x') => Object.assign(new Error('http'), { response: { status, data: { statusCode: status, message } } });
+
+// What `lib/api/client.ts` makes of a 200: its real interceptor, over a pretend axios.
+let received;
+globalThis.axios = { create: () => ({ interceptors: { request: { use() {} }, response: { use: (ok) => { received = ok; } } } }) };
+await import(url(js(clientFile)
+  .replace("'axios'", JSON.stringify(url('export default globalThis.axios')))
+  .replace("'../account'", JSON.stringify(url('export const canSend = () => true, expireToken = () => {}, getToken = () => null;')))
+  .replace("'../active-session'", JSON.stringify(url('export const getActiveSession = () => null;')))));
+const replyTo = (data, headers = { 'X-Idempotency-Key': 'k' }) => received({ config: { headers }, data });
 
 // ── drills ──
 m.set('reprush_token', token(7));
@@ -100,6 +109,16 @@ await drill('a 403 page that is not our server means nothing', async () => {
   answer = async () => { throw Object.assign(new Error('http'), { response: { status: 403, data: '<html>' } }); };
   await A.flushOutbox();
   assert.deepEqual(waiting(), [1]);
+});
+await drill('a login page that answers 200 is not our server: everything waits', async () => {
+  put(A, 1); put(A, 2);
+  answer = async () => replyTo('<html>Welcome to GymFi, please log in</html>');
+  await A.flushOutbox();
+  assert.deepEqual([sent, waiting(), A.syncState().refused], [[], [1, 2], 0]);
+  answer = async () => replyTo({ id: 5 });
+  await A.flushOutbox();
+  assert.deepEqual(sent, [1, 2]);
+  assert.equal(replyTo('<html>', {}).data, '<html>'); // a read is not this rule's business
 });
 await drill('a refused set is listed with its reason, holds up nothing, and can be tried again', async () => {
   put(A, 'bad'); put(A, 'good');

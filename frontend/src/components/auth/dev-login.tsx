@@ -27,7 +27,6 @@
  * generate one. If you need it, base64 the var instead of escaping it.
  */
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
 
@@ -69,7 +68,6 @@ const ACCOUNTS: DevAccount[] =
 
 export function DevLogin() {
   const { login } = useAuth();
-  const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -79,8 +77,7 @@ export function DevLogin() {
     setBusy(account.email);
     setError('');
     try {
-      const me = await login(account.email, account.password);
-      router.replace(me.role === 'admin' ? '/admin' : '/home');
+      await login(account.email, account.password, (me) => (me.role === 'admin' ? '/admin' : '/home'));
     } catch (err: unknown) {
       // Named failure, because the likeliest cause is "the seeder has not run
       // in this database yet" and a silent no-op sends you password-hunting.

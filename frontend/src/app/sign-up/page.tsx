@@ -21,7 +21,6 @@ import { useSignUp } from '@clerk/nextjs';
 import type { SignUpResource } from '@clerk/types';
 import { useAuth } from '@/lib/auth-context';
 import { authApi } from '@/lib/api';
-import { setToken } from '@/lib/token';
 import { readReferralCode } from '@/lib/referral';
 import { clerkEnabled } from '@/components/auth/clerk-gate';
 import { Button } from '@/components/ui/button';
@@ -86,7 +85,7 @@ async function fillRequiredFields(signUp: SignUpResource, email: string): Promis
 
 function ClerkSignUp() {
   const { isLoaded, signUp, setActive } = useSignUp();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
 
   const [email, setEmail] = useState('');
@@ -97,12 +96,15 @@ function ClerkSignUp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  // `ClerkBridge` turns the new Clerk session into a RepRush account and sends
-  // it to `/welcome?setup=1`. An account that already exists (someone who came
-  // here by habit) just goes home.
+  // Only somebody who was already in when they got here. A login made on this
+  // page goes where `ClerkBridge` says: `/welcome?setup=1` for a new account,
+  // home for one that exists. Redirecting on every `user` would overrule it.
+  const arrived = useRef(false);
   useEffect(() => {
+    if (loading || arrived.current) return;
+    arrived.current = true;
     if (user) router.replace('/home');
-  }, [user, router]);
+  }, [user, loading, router]);
 
   /**
    * Finish an OAuth signup that came back needing a field.
@@ -306,8 +308,7 @@ function ClerkSignUp() {
  * leads into it.
  */
 function PasswordSignUp() {
-  const { refresh } = useAuth();
-  const router = useRouter();
+  const { enter } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -326,9 +327,7 @@ function PasswordSignUp() {
         name: handleFromEmail(email.trim()),
         referralCode: readReferralCode() || undefined,
       });
-      if (res.data?.token) setToken(res.data.token);
-      await refresh();
-      router.replace('/welcome?setup=1');
+      enter(res.data, '/welcome?setup=1');
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'Something went wrong. Try again.');
       setBusy(false);

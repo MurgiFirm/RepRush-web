@@ -66,7 +66,14 @@ export function askForLogin() {
 }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    // A queued write is done only when our server says so. A gym's login page answers 200 as
+    // well, and counting that as sent loses the set for good. With no `response` on it, it waits.
+    if (res.config.headers?.['X-Idempotency-Key'] && (typeof res.data !== 'object' || res.data === null)) {
+      return Promise.reject(new Error('the answer was not from our server'));
+    }
+    return res;
+  },
   (err) => {
     // A 401 means the login ran out, and nothing else.
     if (err.response?.status === 401 && typeof window !== 'undefined' && !isPublicRoute(window.location.pathname)) {

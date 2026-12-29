@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ClerkProvider, useAuth as useClerkAuth, useClerk, useUser as useClerkUser } from '@clerk/nextjs';
 import { authApi } from '@/lib/api';
-import { setToken, getToken } from '@/lib/token';
+import { getToken } from '@/lib/token';
 import { useAuth } from '@/lib/auth-context';
 import { readReferralCode } from '@/lib/referral';
 import { registerClerkSignOut } from '@/lib/clerk-signout';
@@ -32,7 +32,7 @@ function ClerkBridge() {
   const { isLoaded, isSignedIn, getToken: getClerkToken } = useClerkAuth();
   const { signOut } = useClerk();
   const { user: clerkUser } = useClerkUser();
-  const { user, refresh } = useAuth();
+  const { user, enter } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   // One exchange per mount. Without this, `refresh()` updating the context
@@ -86,16 +86,13 @@ function ClerkBridge() {
             // Captured on `/welcome?ref=CODE`, three screens and one redirect ago.
             referralCode: readReferralCode() || undefined,
           });
-          if (created.data?.token) {
-            setToken(created.data.token);
-            await refresh();
-          }
-          router.replace('/welcome?setup=1');
+          enter(created.data, '/welcome?setup=1');
           return;
         }
         if (res.data?.token) {
-          setToken(res.data.token);
-          await refresh();
+          // These two screens show nothing but this handshake, so they have somewhere to go.
+          // Anywhere else the person stays put.
+          enter(res.data, pathname === '/sso-callback' || pathname === '/sign-up' ? '/home' : undefined);
         }
       } catch {
         // A failed exchange must not strand someone on a blank screen. Anywhere
@@ -109,7 +106,7 @@ function ClerkBridge() {
         exchanging.current = false;
       }
     })();
-  }, [isLoaded, isSignedIn, user, clerkUser, getClerkToken, refresh, router, pathname]);
+  }, [isLoaded, isSignedIn, user, clerkUser, getClerkToken, enter, router, pathname]);
 
   return null;
 }

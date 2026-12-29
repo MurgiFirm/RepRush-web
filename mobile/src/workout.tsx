@@ -9,11 +9,20 @@ import { ScrollView, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, interpolateColor, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { Bump, Burst, enter, glide, Land, Pop, rise, sink, spring } from './motion';
 import { tier, useTheme } from './theme';
-import { Art, Bar, Btn, Card, Glyph, Icon, IconBox, ListRow, Num, Plate, Press, Row, T } from './ui';
-import { LIFTS, Soon } from './tabs';
+import { Art, Bar, Btn, Card, Glyph, Icon, IconBox, ListRow, Num, Plate, Press, Row, Say, T } from './ui';
+
+// SAMPLE: the design's leg day.
+const LIFTS = [
+  { name: 'Back squat', kg: 110, reps: 3 },
+  { name: 'Romanian deadlift', kg: 90, reps: 8 },
+  { name: 'Leg press', kg: 180, reps: 10 },
+  { name: 'Hip thrust', kg: 120, reps: 8 },
+  { name: 'Calf raise', kg: 60, reps: 12 },
+];
 
 type SetRow = { n: string; prev: string; kg: string; reps: string; done: boolean };
 type Cell = { lift: number; set: number; field: 'kg' | 'reps' } | null;
@@ -130,14 +139,21 @@ function Summary({ seconds, sets, volume, onDone }: { seconds: number; sets: num
           </Animated.View>
         ))}
       </Row>
-      <Animated.View entering={enter(0, 950)}><Btn label="Back to home" onPress={onDone} /></Animated.View>
+      <Animated.View entering={enter(0, 950)}><Btn label="See my ranks" onPress={onDone} /></Animated.View>
     </ScrollView>
   );
 }
 
-/** `onClose` hides a running workout; `onDone` throws it away once it is finished. */
-export function Workout({ onClose, onDone, soon }: { onClose: () => void; onDone: () => void; soon: Soon }) {
+/** `onClose` asks about leaving a running workout; `onDone` moves on once it is finished. */
+export function Workout({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const { c } = useTheme();
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 2500);
+    return () => clearTimeout(t);
+  }, [note]);
+  const soon = (what: string) => setNote(what);
   const less = useReducedMotion();
   const [sets, setSets] = useState(start);
   const [open, setOpen] = useState(0);
@@ -219,7 +235,7 @@ export function Workout({ onClose, onDone, soon }: { onClose: () => void; onDone
                     <Row>
                       <IconBox n="dumbbell" />
                       <View style={{ flex: 1 }}><T v="d3">{l.name}</T><T v="s" color={c.mute}>Rest 2 min</T></View>
-                      <Press onPress={() => soon('Lift options')} label="Lift options"><Icon n="more" color={c.mute} w={4} /></Press>
+                      <Press onPress={() => router.push('/sheet/exmenu' as '/')} label="Lift options"><Icon n="more" color={c.mute} w={4} /></Press>
                     </Row>
                     {li === 0 ? (
                       <Row style={{ backgroundColor: c.raise, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 }}>
@@ -249,7 +265,7 @@ export function Workout({ onClose, onDone, soon }: { onClose: () => void; onDone
             </Animated.View>
           );
         })}
-        <Btn label="Add exercise" kind="line" onPress={() => soon('The exercise picker')} />
+        <Btn label="Add exercise" kind="line" onPress={() => router.push('/s/picker' as '/')} />
       </ScrollView>
 
       {cell ? (
@@ -276,6 +292,12 @@ export function Workout({ onClose, onDone, soon }: { onClose: () => void; onDone
               </Row>
             </View>
           </Row>
+        </Animated.View>
+      ) : null}
+
+      {note ? (
+        <Animated.View key={note} entering={enter(0)} exiting={FadeOut.duration(180)} pointerEvents="none" style={{ position: 'absolute', left: 20, right: 20, bottom: 110 }}>
+          <Say pose="face-wink" text={note} h={72} />
         </Animated.View>
       ) : null}
 

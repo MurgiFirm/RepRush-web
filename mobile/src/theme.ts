@@ -11,12 +11,12 @@ import type { TextStyle } from 'react-native';
 export const ink = {
   bg: '#17151C', surface: '#221F29', raise: '#2F2B38', line: '#3D3848', text: '#F7F3EA', mute: '#B5AEBC',
   rush: '#FF3B5C', rushText: '#FF6680', rushEdge: '#A81F3B', ink: '#17151C', chalk: '#F7F3EA', chalkEdge: '#B9AF9C',
-  done: '#2BC48A', doneBg: '#1C3B33', doneText: '#2BC48A', bub: '#F7F3EA', bubText: '#17151C', fire: '#FF8A1F',
+  done: '#2BC48A', doneBg: '#1C3B33', doneText: '#2BC48A', bub: '#F7F3EA', bubText: '#17151C', fire: '#FF8A1F', fireBg: '#3B2A20',
 };
 export type Colors = typeof ink;
 export const chalk: Colors = {
   ...ink, bg: '#F7F3EA', surface: '#FFFFFF', raise: '#EDE6D8', line: '#D8CFBE', text: '#17151C', mute: '#665E6C',
-  rushText: '#C4163A', doneBg: '#D3F2E5', doneText: '#0F7A52', bub: '#17151C', bubText: '#F7F3EA',
+  rushText: '#C4163A', doneBg: '#D3F2E5', doneText: '#0F7A52', bub: '#17151C', bubText: '#F7F3EA', fireBg: '#FFE6CC',
 };
 export const tier = { Bronze: '#C8794A', Silver: '#B8C2CC', Gold: '#F2C438', Platinum: '#3FD6B0', Diamond: '#8B8CF7', Champion: '#EE5CC4', Titan: '#E33B3B', Olympian: '#96E3FA' };
 

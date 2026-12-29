@@ -23,8 +23,10 @@
     },
     "plugins": [
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      "expo-router"
     ],
-    "backgroundColor": "#17151C"
+    "backgroundColor": "#17151C",
+    "scheme": "reprush"
   }
 }

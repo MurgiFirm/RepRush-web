@@ -5,7 +5,7 @@
  */
 import type { Tier } from '@/lib/ranks';
 
-export type Tone = 'rush' | 'done' | 'fire' | 'mute' | Tier;
+export type Tone = 'rush' | 'done' | 'fire' | 'mute' | 'ink' | Tier;
 
 export type IconName =
   | 'dumbbell' | 'home' | 'plate' | 'friends' | 'user' | 'bell' | 'help' | 'gear' | 'back' | 'next'

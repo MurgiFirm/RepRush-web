@@ -89,6 +89,8 @@ html.ks-kb .ks-foot { padding-bottom: 12px; }
   border-top: 2px solid rgb(var(--k-line));
   border-radius: 28px 28px 0 0;
 }
+/* A picture above the sheet must still be seen: the sheet starts under it. */
+.ks-with-art .ks-sheet { max-height: max(55dvh, calc(100dvh - 340px - var(--k-kb))); }
 /* While it slides away it must not take the next tap. */
 .ks-closing,
 .ks-closing * { pointer-events: none !important; }

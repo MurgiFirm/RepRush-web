@@ -9,7 +9,9 @@
 import { motion } from 'framer-motion';
 import { Children, useId, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import type { Tier } from '@/lib/ranks';
 import type { IconName, Press } from '../types';
+import { TIER_HEX } from '../game/tiers';
 import { Icon } from '../base/icon';
 import { ICONS } from '../base/icon-paths';
 import { feel } from '../base/feel';
@@ -32,6 +34,8 @@ export type CardProps = Partial<Press> & {
   gap?: 'tight' | 'normal' | 'loose';
   tone?: 'surface' | 'rush' | 'chalk' | 'dashed';
   hero?: boolean;
+  /** Painted in a rank's colour, with ink words. A bar inside gets a dim track. */
+  tier?: Tier;
   /** A red edge: this one is yours, or next. */
   marked?: boolean;
   /** No padding. */
@@ -41,16 +45,19 @@ export type CardProps = Partial<Press> & {
   label?: string;
 };
 
-export function Card({ children, gap = 'normal', tone = 'surface', hero, marked, flush, divided, label, onPress, href }: CardProps) {
+export function Card({ children, gap = 'normal', tone = 'surface', tier, hero, marked, flush, divided, label, onPress, href }: CardProps) {
   const press = usePress({ onPress, href });
   const className = cn(
     'kc-card flex min-w-0 flex-col border-2',
     GAPS[gap],
-    TONES[tone],
+    tier ? 'kc-tier text-ink' : TONES[tone],
     marked && 'border-rush',
     hero ? 'rounded-hero' : 'rounded-card',
     flush ? 'overflow-hidden' : hero ? 'px-5 py-6' : 'p-4',
   );
+  // Titan's red is too dark under small ink words, so its card is a shade lighter.
+  const paint = tier && (tier === 'titan' ? '#EC5E5E' : TIER_HEX[tier]);
+  const style = paint ? { background: paint, borderColor: paint } : undefined;
   const inside = divided
     ? Children.toArray(children).flatMap((child, i) =>
         i ? [<span key={`line-${i}`} aria-hidden className="h-0.5 shrink-0 bg-line" />, child] : [child])
@@ -58,13 +65,13 @@ export function Card({ children, gap = 'normal', tone = 'surface', hero, marked,
 
   if (onPress || href) {
     return (
-      <Pressable run={press.run} href={href} aria-label={label} className={cn(className, 'kc-scale w-full select-none text-left')}>
+      <Pressable run={press.run} href={href} aria-label={label} style={style} className={cn(className, 'kc-scale w-full select-none text-left')}>
         {inside}
       </Pressable>
     );
   }
   return (
-    <div role={label ? 'group' : undefined} aria-label={label} className={className}>
+    <div role={label ? 'group' : undefined} aria-label={label} className={className} style={style}>
       {inside}
     </div>
   );

@@ -10,6 +10,7 @@ import { peopleApi } from '@/lib/api/people';
 import { getPrefs } from '@/lib/feedback';
 import { usePaged } from '@/lib/use-paged';
 import DiscoverGrid from '@/components/social/discover-grid';
+import RankHelp from '@/components/strength/rank-help';
 import { PostCard } from '@/components/social/post-card';
 import {
   Bone, Button, ChipRow, EmptyState, Loaded, MoreRows, Screen, SegmentedTabs, TopBar, useGo, useLoad,
@@ -38,9 +39,10 @@ function Friends() {
   const wanted = params.get('tab') ?? '';
   const tab = wanted in OLD ? (wanted as keyof typeof OLD) : 'feed';
   const scope = params.get('feed') === 'discovery' ? 'discovery' : 'friends';
+  const [help, setHelp] = useState(false);
 
   return (
-    <Screen title="Friends" top={<TopBar />}>
+    <Screen title="Friends" top={<TopBar action={{ icon: 'help', label: 'How ranks work', onPress: () => setHelp(true) }} />}>
       <SegmentedTabs label="Friends" tabs={TABS} value={tab} />
       {tab === 'feed' ? (
         <>
@@ -55,6 +57,7 @@ function Friends() {
       ) : (
         <OldTabs tab={OLD[tab]} goTo={(to) => go(`/friends?tab=${to}`)} />
       )}
+      <RankHelp open={help} onClose={() => setHelp(false)} />
     </Screen>
   );
 }

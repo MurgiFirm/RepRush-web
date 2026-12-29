@@ -23,7 +23,7 @@ export const TIER_HEX: Record<Tier, string> = {
 
 /** Any CSS colour slot. The four theme tones follow the skin; tiers never do. */
 export function toneColor(tone: Tone): string {
-  return tone === 'rush' || tone === 'done' || tone === 'fire' || tone === 'mute'
+  return tone === 'rush' || tone === 'done' || tone === 'fire' || tone === 'mute' || tone === 'ink'
     ? `rgb(var(--k-${tone}))`
     : TIER_HEX[tone];
 }

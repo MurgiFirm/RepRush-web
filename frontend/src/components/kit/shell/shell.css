@@ -1,0 +1,136 @@
+/*
+ * What the shell needs that Tailwind cannot say (classes start with ks-).
+ *
+ * Load-bearing: the custom properties here are the shell's wiring. --k-dock is
+ * the height of the tab bar and dock, --k-rail the side tabs' width, --k-kb the
+ * keyboard's height.
+ */
+:root {
+  --k-rail: 0px;
+  --k-dock: 0px;
+  --k-kb: 0px;
+}
+
+.kit.ks-layer,
+.kit.ks-toasts,
+.kit.ks-docked { background: transparent; }
+
+/* The interlude and the tour keep their own ground in every theme. */
+.kit.ks-edge { --k-page: var(--k-rush-edge); --k-fg: var(--k-chalk); --k-mute: var(--k-chalk); }
+.kit.ks-dark {
+  --k-page: 13 12 17;
+  --k-surface: 34 31 41;
+  --k-raise: 47 43 56;
+  --k-line: 61 56 72;
+  --k-fg: 247 243 234;
+  --k-mute: 181 174 188;
+  --k-bubble: 247 243 234;
+  --k-bubble-text: 23 21 28;
+}
+
+/* Display headings stay whole words on a narrow phone with large text (case 96). */
+.t-d1.ks-fit { font-size: min(2rem, 11vw); }
+.t-d2.ks-fit { font-size: min(1.5rem, 9vw); }
+.t-d3.ks-fit { font-size: min(1.125rem, 7vw); }
+
+/* Page and rows: 10 px up and in, 40 ms apart, the first six. */
+@keyframes ks-enter { from { opacity: 0; transform: translateY(10px); } }
+.ks-first > * { animation: ks-enter 220ms ease-out backwards; }
+.ks-first > :nth-child(2) { animation-delay: 40ms; }
+.ks-first > :nth-child(3) { animation-delay: 80ms; }
+.ks-first > :nth-child(4) { animation-delay: 120ms; }
+.ks-first > :nth-child(5) { animation-delay: 160ms; }
+.ks-first > :nth-child(n + 6) { animation-delay: 200ms; }
+
+@keyframes ks-fade { from { opacity: 0; } }
+.ks-swap { display: contents; }
+.ks-swap > * { animation: ks-fade 180ms ease-out backwards; }
+.ks-drop { animation: ks-enter 220ms ease-out backwards; }
+
+@keyframes ks-popped { from { transform: scale(0.6); } 60% { transform: scale(1.12); } }
+.ks-pop { animation: ks-popped 300ms ease-out; }
+
+html.calm .ks-first > *,
+html.calm .ks-swap > *,
+html.calm .ks-drop,
+html.calm .ks-pop { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html .ks-first > *,
+  html .ks-swap > *,
+  html .ks-drop,
+  html .ks-pop { animation: none; }
+}
+
+/* Loops: both carry .k-loop as well, which stops them for less motion. */
+@keyframes ks-turn { to { transform: rotate(360deg); } }
+.ks-rays { animation: ks-turn 24s linear infinite; }
+@keyframes ks-breathe { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+.ks-bone { animation: ks-breathe 1400ms ease-in-out infinite; }
+
+/* Bottom edges: the design's 34 px, or the home bar if that is taller. */
+.ks-pad,
+.ks-foot { padding-bottom: max(34px, env(safe-area-inset-bottom)); }
+html[data-ks-dock] .ks-foot { padding-bottom: 16px; }
+html.ks-kb .ks-pad,
+html.ks-kb .ks-foot { padding-bottom: 12px; }
+.ks-foot { bottom: calc(var(--k-dock) + var(--k-kb)); }
+/* The keyboard is part of it: the page must be able to scroll its last row above a lifted `foot`. */
+.ks-column { padding-bottom: calc(var(--k-dock) + var(--k-kb)); }
+.ks-top { padding-top: env(safe-area-inset-top); }
+.ks-skip { top: calc(env(safe-area-inset-top) + 8px); }
+
+/* Sheets. */
+.ks-backdrop { background: rgb(13 12 17 / 0.85); }
+.ks-art { padding-top: calc(env(safe-area-inset-top) + 60px); }
+.ks-holder { padding-bottom: var(--k-kb); }
+.ks-sheet {
+  max-height: min(92dvh, calc(100dvh - var(--k-kb) - 8px));
+  overflow: hidden;
+  border-top: 2px solid rgb(var(--k-line));
+  border-radius: 28px 28px 0 0;
+}
+/* While it slides away it must not take the next tap. */
+.ks-closing,
+.ks-closing * { pointer-events: none !important; }
+body:has(.ks-closing):not(:has(.ks-layer:not(.ks-closing))) { pointer-events: auto !important; }
+
+/* Toasts sit above whatever is docked, and above an open sheet's foot. */
+.ks-toasts {
+  left: var(--k-rail);
+  bottom: calc(12px + var(--k-kb) + max(var(--k-dock) + var(--ks-foot, 0px), env(safe-area-inset-bottom)));
+}
+body:has(.ks-layer:not(.ks-closing)) .ks-toasts {
+  left: 0;
+  bottom: calc(12px + var(--k-kb) + max(var(--ks-sheet-foot, 0px), env(safe-area-inset-bottom)));
+}
+
+/* The frame: tab bar below, side tabs from 900 px. */
+.ks-framed-area { padding-left: var(--k-rail); }
+.ks-dock { left: var(--k-rail); bottom: var(--k-kb); }
+.ks-rail { display: none; width: 232px; }
+.kit.ks-rail { background: rgb(var(--k-surface)); }
+.ks-tabs { padding-top: 10px; padding-bottom: max(19px, env(safe-area-inset-bottom)); }
+html.ks-kb .ks-tabs { display: none; }
+@media (hover: hover) {
+  .ks-hover:hover { background: rgb(var(--k-raise)); }
+}
+
+/* A turned phone: icons only. */
+@media (max-height: 479px) and (max-width: 899px) {
+  .ks-tabs { padding-top: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .ks-tab { min-height: 44px; justify-content: center; }
+  .ks-tabs [aria-hidden] { top: 6px; }
+  .ks-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@media (min-width: 900px) {
+  html.ks-framed { --k-rail: 232px; }
+  .ks-rail { display: flex; }
+  .ks-tabs { display: none; }
+  .ks-holder { align-items: center; }
+  .ks-sheet { max-height: min(92dvh, calc(100dvh - 48px)); border: 2px solid rgb(var(--k-line)); border-radius: 28px; }
+  .ks-grab { display: none; }
+}
+
+/* The kit page's full-screen demos stand in for the whole page. */
+body:has([data-ks-frame]) > main.kit { display: none; }

@@ -1,16 +1,33 @@
 /**
- * The one short message over the page.
+ * The one short message over the page. `<Overlays/>` draws it.
  *
- * shortcut: P1-A1 only keeps the last message; nothing draws it until P1-A3
- * fills `Overlays`. No screen may rely on a toast being seen before then.
+ * Load-bearing: there is only ever one; a new one replaces the old, and `id`
+ * changes so its time starts again. Never the only sign that something failed.
  */
-export type ToastMessage = { text: string; undo?: () => void; bad?: boolean };
+export type ToastMessage = { id: number; text: string; undo?: () => void; bad?: boolean };
 
 let current: ToastMessage | null = null;
+let ids = 0;
+const listeners = new Set<() => void>();
+const set = (next: ToastMessage | null) => {
+  current = next;
+  listeners.forEach((l) => l());
+};
 
+/** 4 s on screen, 5 s with Undo. `bad` is read out at once. */
 export function toast(text: string, opts?: { undo?: () => void; bad?: boolean }): void {
-  current = { text, ...opts };
+  set({ id: ++ids, text, ...opts });
+}
+
+/** Puts away the message with this id, unless a newer one took its place. */
+export function dismissToast(id: number): void {
+  if (current?.id === id) set(null);
 }
 
 /** The waiting message, for whatever draws toasts. */
 export const currentToast = (): ToastMessage | null => current;
+
+export function onToast(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}

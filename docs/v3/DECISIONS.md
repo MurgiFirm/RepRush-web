@@ -55,3 +55,5 @@ Small rulings made while building, newest last. The big ones are in PLAN.md sect
 | 49 | The recovery battery is `fire` even when ready, not `done` as F-D2 says | The design picture wins |
 | 50 | The old "Workout in progress" bar hides on Home | Home’s first card already says it; the design shows no bar there |
 | 51 | "Couldn’t refresh" lines hide while offline | One offline line at the top says it once, not once per card |
+| 52 | The comment box is one line, not F-E1’s growing box | The design picture |
+| 53 | A post’s top bar uses the first name ("Nia’s workout") | A full name does not fit beside two buttons |

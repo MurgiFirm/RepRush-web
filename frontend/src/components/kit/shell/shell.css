@@ -91,6 +91,7 @@ html.ks-kb .ks-foot { padding-bottom: 12px; }
 }
 /* A picture above the sheet must still be seen: the sheet starts under it. */
 .ks-with-art .ks-sheet { max-height: max(55dvh, calc(100dvh - 340px - var(--k-kb))); }
+.ks-tall .ks-sheet { height: min(92dvh, calc(100dvh - var(--k-kb) - 8px)); }
 /* While it slides away it must not take the next tap. */
 .ks-closing,
 .ks-closing * { pointer-events: none !important; }
@@ -131,6 +132,7 @@ html.ks-kb .ks-tabs { display: none; }
   .ks-tabs { display: none; }
   .ks-holder { align-items: center; }
   .ks-sheet { max-height: min(92dvh, calc(100dvh - 48px)); border: 2px solid rgb(var(--k-line)); border-radius: 28px; }
+  .ks-tall .ks-sheet { height: min(86dvh, 760px); }
   .ks-grab { display: none; }
 }
 

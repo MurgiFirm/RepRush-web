@@ -5,6 +5,7 @@
  * caller gets words to show, so a switch can simply pass them to `toast`.
  */
 import { useCallback, useSyncExternalStore } from 'react';
+import { dropMine, readMine } from './account';
 import { profileApi } from './api/profile';
 import { cachePref, getPrefs, hold, release } from './feedback';
 import { DEFAULTS, type Prefs } from './prefs-shape';
@@ -52,6 +53,19 @@ export function usePrefs() {
   const prefs = useSyncExternalStore(subscribe, getPrefs, () => DEFAULTS);
   const set = useCallback(<K extends keyof Prefs>(name: K, value: Prefs[K]) => setPref(name, value), []);
   return { prefs, set };
+}
+
+const OLD_SWITCHES = 'reprush_tracker_settings_v1';
+
+/** The old live workout kept three switches of its own. Move them over, once. */
+export function adoptTrackerSettings() {
+  const old = readMine<Record<string, unknown> | null>(OLD_SWITCHES, null);
+  if (!old) return;
+  (['autoRest', 'nextAdvancesSet', 'showRankStrip'] as const).forEach((name) => {
+    const value = old[name];
+    if (typeof value === 'boolean') cachePref(name, value);
+  });
+  dropMine(OLD_SWITCHES);
 }
 
 /** Which figure the body map draws. `auto` follows the profile. */

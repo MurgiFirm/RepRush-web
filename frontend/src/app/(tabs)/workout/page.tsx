@@ -1,540 +1,304 @@
 'use client';
 /**
- * Workout tab — the Builder (SPEC §5.1).
+ * The Train tab: a workout is ready when it opens, fits the time, level and gym,
+ * and can be changed row by row before it starts. Everything here is a proposal
+ * kept on the phone (lib/workout/draft.ts); nothing is sent until Start.
  *
- * Everything on this screen is a *proposal*. Nothing is written until Start
- * Workout, which is why generation is a GET and the edits below are local
- * state: someone shuffling chips for two minutes should not leave a trail of
- * abandoned sessions behind them.
+ * The address is read once and then cleaned: `?routine=<id>`, `start=1`,
+ * `lift=<id>`, `focus=<muscle>`, `sheet=filters`.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
-  ChevronDown, ChevronLeft, GripVertical, MoreVertical, Play, Plus, RefreshCw, Repeat, Trash2, X, HelpCircle,
-} from 'lucide-react';
-import { workoutsApi } from '@/lib/api';
-import { queueStartSession, flushOutbox, resolveSessionId } from '@/lib/offline';
-import { MUSCLE_BY_ID, type MuscleId } from '@/lib/muscles';
-import { spring } from '@/lib/motion';
-import { useUnits } from '@/lib/units';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Chip } from '@/components/ui/controls';
-import { EmptyState } from '@/components/ui/display';
-import { Sheet } from '@/components/ui/sheet';
-import { Bodygraph } from '@/components/art/bodygraph';
-import { RoutineChooser } from './chooser';
-import { Thumb, useCatalog, type CatalogExercise } from '@/components/workout/exercise-picker';
+  Bone, Button, Card, Chip, ErrorState, IconButton, ListRow, Screen, SectionHead, day, toast, useFormat, useGo,
+} from '@/components/kit';
+import { Icon } from '@/components/kit/base/icon';
+import { useMedia } from '@/components/kit/shell/hooks';
+import { BodyMap } from '@/components/kit/body-map';
+import Chooser from '@/components/workout/builder/chooser';
+import Filters, { LEVELS, lengthLabel } from '@/components/workout/builder/filters';
+import RestChoice from '@/components/workout/builder/rest-choice';
+import Tracker from '@/components/workout/builder/tracker';
 import LiftHowTo from '@/components/workout/lifts/lift-howto';
 import LiftPicker from '@/components/workout/lifts/lift-picker';
 import LiftSwap from '@/components/workout/lifts/lift-swap';
-import { toast } from '@/components/kit/shell/toast';
-import type { Lift } from '@/lib/workout/lifts';
-import OldFrame from '@/components/layout/old-frame';
+import { useStartWorkout } from '@/components/workout/use-start-workout';
+import { useAuth } from '@/lib/auth-context';
+import { localDay } from '@/lib/history-stats';
+import { MUSCLE_BY_ID, muscleLabel, type MuscleId } from '@/lib/muscles';
+import { uid } from '@/lib/offline/core';
+import { routineMinutes, targetMuscles, topSet, type Split } from '@/lib/workout/build-plan';
+import { filtersAgain, firstShape, mayReplace, readDraft, useBuilder, type BuilderDraft } from '@/lib/workout/draft';
+import { allLifts, useLifts, type Lift } from '@/lib/workout/lifts';
+import { addCard, moveCard, putCardBack, removeCard, setRest, swapCard } from '@/lib/workout/plan';
+import type { PlanCard } from '@/lib/workout/types';
+import { routinesApi } from '@/lib/api/routines';
 
-// ── types (mirrors backend/src/workouts/generator.ts) ────────────────
+const GYMS: Record<string, string> = { big_gym: 'Big gym', small_gym: 'Small gym', home: 'Home', outdoors: 'Outdoors', travelling: 'Travel' };
 
-interface PlannedSet {
-  setNumber: number;
-  isWarmup: boolean;
-  targetReps: number;
-  weightKg: number | null;
+/** The split that trains a muscle someone asked for by name. */
+function splitFor(muscle: string): Split | null {
+  const group = MUSCLE_BY_ID[muscle as MuscleId]?.group;
+  if (!group) return null;
+  if (group === 'legs') return 'legs';
+  if (group === 'back' || muscle === 'biceps' || muscle === 'forearms' || muscle === 'rear_delt') return 'pull';
+  return group === 'core' ? 'full' : 'push';
 }
 
-interface PlannedExercise {
-  exerciseId: string;
-  name: string;
-  primaryMuscle: string;
-  equipment: string;
-  mechanic: 'compound' | 'isolation' | null;
-  restSec: number;
-  sets: PlannedSet[];
-  fromHistory: boolean;
-}
+/** A card as a catalog lift, for the swap sheet: own and unknown lifts are not in the catalog. */
+const liftOf = (card: PlanCard, known: Record<string, Lift>): Lift => known[card.exerciseId] ?? {
+  id: card.exerciseId, name: card.name, primary: card.primaryMuscle ? [card.primaryMuscle] : [], secondary: [],
+  equipment: card.equipment, level: '', mechanic: card.mechanic, category: '', repMin: 8, repMax: 12,
+  restSec: card.restSec, image: null,
+};
 
-export interface GeneratedWorkout {
-  title: string;
-  durationMin: number;
-  estimatedSec: number;
-  focus: { muscleId: string; label: string; share: number }[];
-  exercises: PlannedExercise[];
-}
+const count = (saved: unknown): number => {
+  try {
+    const list = typeof saved === 'string' ? JSON.parse(saved) : saved;
+    return Array.isArray(list) && list.length ? list.length : 8;
+  } catch {
+    return 8;
+  }
+};
 
-const DURATIONS = [30, 45, 60, 90];
-const DIFFICULTIES = ['beginner', 'intermediate', 'advanced'] as const;
-const REST_PRESETS = [60, 90, 120, 180];
-
-const fmtRest = (s: number) => (s % 60 === 0 ? `${s / 60}m` : `${Math.floor(s / 60)}m ${s % 60}s`);
-
-// ── target-muscle card ───────────────────────────────────────────────
-
-/**
- * A mini Bodygraph with one muscle lit, and its share of the session.
- * The same component the Recovery Zone uses, at card size — one drawing of the
- * body across the app, not three.
- */
-function TargetMuscle({ muscleId, label, share }: { muscleId: string; label: string; share: number }) {
-  const m = MUSCLE_BY_ID[muscleId as MuscleId];
-  const view = m?.view === 'back' ? 'back' : 'front';
+export default function TrainPage() {
   return (
-    <div className="surface flex w-[104px] shrink-0 flex-col items-center gap-1 p-2.5">
-      <Bodygraph
-        view={view}
-        className="h-20"
-        interactive={false}
-        colors={{ [muscleId as MuscleId]: 'hsl(var(--primary))' }}
-      />
-      <p className="w-full truncate text-center text-xs font-bold">{label}</p>
-      <p className="nums text-[11px] font-extrabold text-primary">{Math.round(share * 100)}%</p>
-    </div>
+    <Suspense fallback={null}>
+      <Train />
+    </Suspense>
   );
 }
 
-// ── exercise row ─────────────────────────────────────────────────────
-
-function ExerciseRow({
-  ex,
-  catalog,
-  onSwap,
-  onRemove,
-  onMove,
-  onRest,
-  first,
-  last,
-}: {
-  ex: PlannedExercise;
-  catalog: Record<string, CatalogExercise>;
-  onSwap: () => void;
-  onRemove: () => void;
-  onMove: (delta: number) => void;
-  onRest: () => void;
-  first: boolean;
-  last: boolean;
-}) {
-  const [menu, setMenu] = useState(false);
-  const [howTo, setHowTo] = useState(false);
-  const u = useUnits();
-  const working = ex.sets.filter((s) => !s.isWarmup);
-  const top = working[0];
-  const cat = catalog[ex.exerciseId];
-
-  return (
-    <li className="surface flex items-center gap-3 p-3">
-      {cat ? (
-        <Thumb ex={cat} />
-      ) : (
-        <span className="h-11 w-11 shrink-0 rounded-xl border border-border bg-secondary" />
-      )}
-
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-bold">
-          <span className="nums text-primary">{working.length} × </span>
-          {ex.name}
-        </p>
-        <p className="nums text-sm text-muted-foreground">
-          {top?.weightKg != null && top.weightKg > 0 ? `${u.weight(top.weightKg)} · ` : ''}
-          {top?.targetReps ?? '—'} reps
-          <span className="mx-1.5 opacity-40">|</span>
-          {fmtRest(ex.restSec)} rest
-          {!ex.fromHistory && <span className="ml-1.5 text-[11px] uppercase tracking-wide">estimated</span>}
-        </p>
-      </div>
-
-      <button
-        onClick={() => setMenu(true)}
-        aria-label={`Options for ${ex.name}`}
-        className="press grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-secondary"
-      >
-        <MoreVertical size={18} />
-      </button>
-
-      <Sheet open={menu} onOpenChange={setMenu} title={ex.name}>
-        <div className="space-y-2 pb-2">
-          <MenuItem icon={<HelpCircle size={18} />} label="How to do it" onClick={() => { setMenu(false); setHowTo(true); }} />
-          <MenuItem icon={<Repeat size={18} />} label="Swap exercise" onClick={() => { setMenu(false); onSwap(); }} />
-          <MenuItem icon={<RefreshCw size={18} />} label={`Rest — ${fmtRest(ex.restSec)}`} onClick={() => { setMenu(false); onRest(); }} />
-          <MenuItem
-            icon={<GripVertical size={18} />}
-            label="Move up"
-            disabled={first}
-            onClick={() => { setMenu(false); onMove(-1); }}
-          />
-          <MenuItem
-            icon={<GripVertical size={18} />}
-            label="Move down"
-            disabled={last}
-            onClick={() => { setMenu(false); onMove(1); }}
-          />
-          <MenuItem
-            icon={<Trash2 size={18} />}
-            label="Remove"
-            tone="danger"
-            onClick={() => { setMenu(false); onRemove(); }}
-          />
-        </div>
-      </Sheet>
-      <LiftHowTo open={howTo} onClose={() => setHowTo(false)} liftId={ex.exerciseId} name={ex.name} />
-    </li>
-  );
-}
-
-function MenuItem({
-  icon, label, onClick, disabled, tone,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  tone?: 'danger';
-}) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        'press flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3.5 text-left font-bold',
-        'disabled:opacity-40',
-        tone === 'danger' && 'text-destructive',
-      )}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
-// ── page ─────────────────────────────────────────────────────────────
-
-function OldWorkoutBuilderPage() {
-  const router = useRouter();
+function Train() {
+  const { user } = useAuth() as { user: { experience?: string; equipment?: unknown; trainingLocation?: string | null } | null };
+  const builder = useBuilder(user?.experience);
+  const { draft, loading, failed } = builder;
+  const plan = draft?.plan ?? null;
+  const lifts = useLifts();
+  const u = useFormat();
+  const go = useGo();
+  const start = useStartWorkout();
   const params = useSearchParams();
-  const { byId } = useCatalog();
+  const small = useMedia('(max-width: 359px)');
 
-  /**
-   * `choose` is the tab's front door. It used to go straight to `generated` on
-   * mount, which is why routines had nowhere to be started from.
-   */
-  const [mode, setMode] = useState<'choose' | 'generated' | 'routine'>('choose');
-  const [routineId, setRoutineId] = useState<number | null>(null);
-  const [durationMin, setDurationMin] = useState(60);
-  const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number] | null>(null);
-  const [plan, setPlan] = useState<GeneratedWorkout | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  const [starting, setStarting] = useState(false);
+  const [sheet, setSheet] = useState<'chooser' | 'filters' | 'tracker' | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [swapping, setSwapping] = useState<string | null>(null);
+  const [resting, setResting] = useState<string | null>(null);
+  const [howTo, setHowTo] = useState<PlanCard | null>(null);
 
-  // Picker state: null = closed, otherwise the index being swapped (-1 = append).
-  const [picking, setPicking] = useState<number | null>(null);
-  const [restFor, setRestFor] = useState<number | null>(null);
+  const startDraft = (d: BuilderDraft | null) => {
+    if (!d?.plan?.exercises.length) return;
+    return start({ title: d.plan.title, plan: d.plan, routineId: d.from.kind === 'routine' ? d.from.id : undefined });
+  };
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const r = await workoutsApi.generate({
-        durationMin,
-        difficulty: difficulty ?? undefined,
-      });
-      setPlan(r.data);
-      setError(false);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [durationMin, difficulty]);
+  const addLift = (lift: Lift, first = false) => {
+    const now = readDraft()?.plan;
+    // The live workout still tells lifts apart by their id, so one of each for now.
+    if (now?.exercises.some((c) => c.exerciseId === lift.id)) return toast('That one is already in the workout.');
+    const card = uid();
+    builder.edit((p) => {
+      const added = addCard(p, lift, card, Date.now());
+      return first ? moveCard(added, card, 0, Date.now()) : added;
+    });
+    if (first) toast(`${lift.name} is in.`);
+  };
 
-  // Only regenerate while actually in the generator. Guarded, or changing a
-  // duration chip would fire a request from the chooser too.
+  /** What the address and the saved draft ask for, once per visit. */
+  const opened = useRef(false);
   useEffect(() => {
-    if (mode === 'generated') void load();
-  }, [mode, load]);
+    if (opened.current) return;
+    opened.current = true;
+    const routine = Number(params.get('routine')) || null;
+    const focus = splitFor(params.get('focus') ?? '');
+    const lift = params.get('lift');
+    const begin = params.get('start') === '1';
+    const wantFilters = params.get('sheet') === 'filters' || filtersAgain.take();
+    // Rewritten in place: a router move here would close the question asked just below.
+    if (params.toString()) window.history.replaceState(window.history.state, '', '/workout');
+    if (wantFilters) setSheet('filters');
 
-  const openRoutine = useCallback(async (id: number) => {
-    setMode('routine');
-    setRoutineId(id);
-    setLoading(true);
-    setPlan(null);
-    try {
-      const r = await workoutsApi.fromRoutine(id);
-      setPlan(r.data);
-      setError(false);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
+    void (async () => {
+      let d = builder.restore();
+      const fresh = !!d?.plan && (d.madeOn === localDay(new Date()) || d.edited);
+      let ok = true;
+      if (routine) {
+        const same = d?.from.kind === 'routine' && d.from.id === routine && d.edited;
+        if (!same && (await mayReplace(d))) ok = await builder.openRoutine(routine);
+      } else if (focus) {
+        if (await mayReplace(d)) ok = await builder.build({ ...(d?.shape ?? firstShape(user?.experience)), split: focus });
+      } else if (!fresh) {
+        const next = await routinesApi.routines().then((r) => r.data.nextRoutineId as number | null, () => null);
+        ok = next ? await builder.openRoutine(next) : await builder.build();
+      }
+      d = readDraft();
+      if (lift && d?.plan && !d.plan.exercises.some((c) => c.exerciseId === lift)) {
+        const found = (await allLifts())[lift];
+        if (found) addLift(found, true);
+      }
+      if (begin && ok) await startDraft(readDraft());
+    })();
+    // Once: the address is cleaned above, and a rerun would rebuild under an edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /**
-   * `?routine=<id>` opens straight onto that day.
-   *
-   * Home's Today's Workout card deep-links here: without this the card would
-   * name a specific day and then drop the user on a list, asking them to find
-   * it again. Runs once — `openRoutine` is stable and the guard stops a
-   * re-render from reloading the plan under an edit.
-   */
-  const deepLinked = useRef(false);
   useEffect(() => {
-    const id = parseInt(params.get('routine') ?? '', 10);
-    if (!deepLinked.current && Number.isFinite(id) && id > 0) {
-      deepLinked.current = true;
-      void openRoutine(id);
-    }
-  }, [params, openRoutine]);
+    if (failed && readDraft()?.plan) toast('Couldn’t build a new one. Here’s the last one.', { bad: true });
+  }, [failed]);
 
-  const backToChoose = () => {
-    setMode('choose');
-    setPlan(null);
-    setRoutineId(null);
-    setError(false);
+  const title = plan?.title || 'Train';
+  const cards = plan?.exercises ?? [];
+  const shape = draft?.shape ?? firstShape(user?.experience);
+  const kit = count(user?.equipment);
+  const fromRoutine = draft?.from.kind === 'routine';
+  const chips = fromRoutine
+    ? [`${routineMinutes(cards.map((c) => ({ exerciseId: c.exerciseId, name: c.name, restSec: c.restSec, sets: c.sets.map((s) => ({ weightKg: s.weightKg, reps: s.targetReps })) })))} min`,
+      cards.length === 1 ? '1 lift' : `${cards.length} lifts`]
+    : [lengthLabel(shape.durationMin), LEVELS.find((l) => l.value === shape.difficulty)!.label,
+      GYMS[user?.trainingLocation ?? ''] ?? (kit === 1 ? '1 kind of kit' : `${kit} kinds of kit`)];
+  const muscles = plan ? targetMuscles(plan).slice(0, 3) : [];
+  const swapCardNow = cards.find((c) => c.uid === swapping);
+  const restCard = cards.find((c) => c.uid === resting);
+  const building = loading && !plan;
+  const old = draft?.edited && draft.madeOn !== localDay(new Date()) && cards.length > 0;
+
+  const remove = (card: PlanCard) => {
+    const at = cards.findIndex((c) => c.uid === card.uid);
+    builder.edit((p) => removeCard(p, card.uid, [], Date.now()));
+    toast(`${card.name} is out.`, { undo: () => builder.edit((p) => putCardBack(p, card, at, Date.now())) });
   };
-
-  /** Turn a catalog entry into a planned exercise, reusing the plan's shape. */
-  const planFor = useCallback(
-    (cat: Lift, like?: PlannedExercise): PlannedExercise => {
-      const sets = like?.sets.length ?? 3;
-      const reps = Math.round((cat.repMin + cat.repMax) / 2);
-      return {
-        exerciseId: cat.id,
-        name: cat.name,
-        primaryMuscle: cat.primary[0],
-        equipment: cat.equipment,
-        mechanic: cat.mechanic,
-        restSec: cat.restSec,
-        // A hand-picked exercise has no history loaded here, so it starts blank
-        // rather than inheriting the numbers of the lift it replaced — those
-        // belong to a different movement.
-        sets: Array.from({ length: sets }, (_, i) => ({
-          setNumber: i + 1,
-          isWarmup: false,
-          targetReps: reps,
-          weightKg: null,
-        })),
-        fromHistory: false,
-      };
-    },
-    [],
-  );
-
-  const mutate = (fn: (list: PlannedExercise[]) => PlannedExercise[]) =>
-    setPlan((p) => (p ? { ...p, exercises: fn(p.exercises) } : p));
-
-  // The old session keys its sets by lift, so one lift twice would share them.
-  // shortcut: the new live workout lifts this.
-  const put = (lift: Lift, at: number) => {
-    if (plan?.exercises.some((e) => e.exerciseId === lift.id)) return void toast('That one is already in the workout.');
-    mutate((l) => (at >= 0 ? l.map((e, j) => (j === at ? planFor(lift, e) : e)) : [...l, planFor(lift)]));
-  };
-
-  // What the swap sheet is about. Kept after it closes, so it can slide away.
-  const last = useRef<Lift | null>(null);
-  const target = picking != null && picking >= 0 ? plan?.exercises[picking] : undefined;
-  if (target) {
-    last.current = (byId[target.exerciseId] as Lift | undefined) ?? {
-      id: target.exerciseId, name: target.name, primary: [target.primaryMuscle], secondary: [],
-      equipment: target.equipment, level: 'intermediate', mechanic: target.mechanic, category: 'strength',
-      repMin: 8, repMax: 12, restSec: target.restSec, image: null,
-    };
-  }
-  const swapped = last.current;
-
-  const start = async () => {
-    if (!plan?.exercises.length || starting) return;
-    setStarting(true);
-    // Always through the outbox — a session started on gym wifi that half
-    // works must not lose the first three sets while an axios call retries.
-    const tempId = queueStartSession(plan.title, undefined, plan, routineId ?? undefined);
-    void flushOutbox();
-    // Give the flush a moment to swap in the real id, but never block on it.
-    setTimeout(() => router.push(`/workout/session/${resolveSessionId(tempId)}`), 350);
-  };
-
-  const totalSets = useMemo(
-    () => plan?.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.isWarmup).length, 0) ?? 0,
-    [plan],
-  );
-
-  if (mode === 'choose') {
-    return (
-      <RoutineChooser
-        onPickRoutine={openRoutine}
-        onGenerate={() => setMode('generated')}
-        onManage={() => router.push('/profile?view=routines&from=workout')}
-        // `from=workout` so the editor's back button returns to the day list
-        // you opened it from, rather than dumping you on the Profile tab.
-        onEditRoutine={(id) => router.push(`/profile?view=routines&routine=${id}&from=workout`)}
-      />
-    );
-  }
 
   return (
-    <div className="pb-28">
-      <button
-        onClick={backToChoose}
-        className="press -ml-1 mb-1 flex items-center gap-1 text-sm font-bold text-primary"
-      >
-        <ChevronLeft size={16} /> Routines
-      </button>
+    <Screen
+      title="Train"
+      gap="loose"
+      foot={plan ? <Button onPress={() => startDraft(readDraft())} disabled={!cards.length} why="Add a lift first.">Start workout</Button> : undefined}
+    >
+      {/* The gear drops a line at large text, rather than squeeze the title into pieces. */}
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={() => setSheet('chooser')} aria-haspopup="dialog" className="flex min-h-11 min-w-0 flex-[1_1_12rem] items-center gap-2 rounded-small text-left">
+          <span className="t-d2 min-w-0 [overflow-wrap:anywhere]">{title}</span>
+          <span className="flex shrink-0"><Icon name="down" size={20} /></span>
+        </button>
+        <IconButton icon="filter" label="Tracker settings" onPress={() => setSheet('tracker')} />
+      </div>
 
-      {/* Duration and difficulty belong to the generator — a routine already
-          says how long it is and how many sets it wants. */}
-      {mode === 'generated' && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1">
-          {DURATIONS.map((d) => (
-            <Chip key={d} active={durationMin === d} onClick={() => setDurationMin(d)}>
-              {d >= 60 && d % 60 === 0 ? `${d / 60}h` : `${d}m`}
-            </Chip>
-          ))}
-          <span className="w-px shrink-0 self-stretch bg-border" />
-          {DIFFICULTIES.map((d) => (
-            <Chip key={d} active={difficulty === d} onClick={() => setDifficulty(difficulty === d ? null : d)}>
-              <span className="capitalize">{d}</span>
-            </Chip>
-          ))}
-          <Chip onClick={() => void load()}>
-            <RefreshCw size={14} /> Regenerate
-          </Chip>
-        </div>
+      {building && (
+        <>
+          <div className="grid grid-cols-3 gap-3"><Bone h={180} /><Bone h={180} /><Bone h={180} /></div>
+          <div className="flex flex-col gap-3">{[0, 1, 2, 3, 4].map((n) => <Bone key={n} h={52} />)}</div>
+        </>
       )}
 
-      {loading && !plan && (
-        <p className="py-16 text-center text-sm text-muted-foreground">Building your session…</p>
-      )}
-
-      {error && !plan && (
-        <EmptyState
-          pose="sad"
-          title="Couldn't build a session"
-          description="The generator needs the server. Your logged sets are safe — try again when you're back online."
-          action={
-            <Button
-              variant="chunkyOutline"
-              size="cta"
-              onClick={() => (mode === 'routine' && routineId ? void openRoutine(routineId) : void load())}
-            >
-              Try again
-            </Button>
-          }
-        />
+      {!building && !plan && (
+        <>
+          <ErrorState what="your workout" onRetry={() => void builder.build()} />
+          <Button kind="line" onPress={builder.startOver}>Start an empty workout</Button>
+        </>
       )}
 
       {plan && (
         <>
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={spring.soft}
-            className="mt-4"
-          >
-            <h2 className="text-[26px] font-extrabold leading-tight">{plan.title}</h2>
-            <p className="nums mt-0.5 text-sm text-muted-foreground">
-              {plan.exercises.length} exercises · {totalSets} sets · about{' '}
-              {Math.max(1, Math.round(plan.estimatedSec / 60))} min
-            </p>
-          </motion.div>
+          <div className="flex flex-wrap gap-2">
+            {chips.map((c, i) => <Chip key={c} on={i === 0} onPress={() => setSheet('filters')}>{c}</Chip>)}
+          </div>
 
-          {plan.focus.length > 0 && (
-            <section className="mt-5">
-              <h2 className="mb-2.5 text-[22px] font-bold">Target Muscles</h2>
-              <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
-                {plan.focus.map((f) => (
-                  <TargetMuscle key={f.muscleId} {...f} />
-                ))}
+          {old && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="t-s text-mute">From {day(draft!.madeOn)}.</span>
+              <Button kind="line" size="small" busy={loading} onPress={() => void builder.build()}>Start fresh</Button>
+            </div>
+          )}
+
+          {muscles.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <SectionHead title="Target muscles" />
+              <div className="grid grid-cols-3 gap-3">
+                {muscles.map(({ id, share }) => {
+                  const muscle = MUSCLE_BY_ID[id as MuscleId];
+                  if (!muscle) return null;
+                  return (
+                    <div key={id} className="flex min-w-0 flex-col items-center gap-1.5 rounded-card border-2 border-line bg-surface px-1.5 py-3 text-center">
+                      <BodyMap side={muscle.view === 'back' ? 'back' : 'front'} height={small ? 96 : 116} fills={{ [id]: 'main' }} label={`${muscleLabel(id as MuscleId)}, ${share}% of your sets`} />
+                      <span className="t-s w-full font-bold [overflow-wrap:anywhere]">{muscle.label}</span>
+                      <span className="t-d3">{share}%</span>
+                    </div>
+                  );
+                })}
               </div>
             </section>
           )}
 
-          <section className="mt-6">
-            <h2 className="mb-2.5 text-[22px] font-bold">{plan.exercises.length} Exercises</h2>
-            <ul className="space-y-2.5">
-              {plan.exercises.map((ex, i) => (
-                <ExerciseRow
-                  key={ex.exerciseId}
-                  ex={ex}
-                  catalog={byId}
-                  first={i === 0}
-                  last={i === plan.exercises.length - 1}
-                  onSwap={() => setPicking(i)}
-                  onRest={() => setRestFor(i)}
-                  onRemove={() => mutate((l) => l.filter((_, j) => j !== i))}
-                  onMove={(delta) =>
-                    mutate((l) => {
-                      const next = [...l];
-                      const j = i + delta;
-                      if (j < 0 || j >= next.length) return next;
-                      [next[i], next[j]] = [next[j], next[i]];
-                      return next;
-                    })
-                  }
-                />
-              ))}
-            </ul>
-
-            <button
-              onClick={() => setPicking(-1)}
-              className="press mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border py-3.5 font-bold text-muted-foreground"
-            >
-              <Plus size={18} /> Add exercise
-            </button>
+          <section className="flex flex-col gap-3">
+            <SectionHead title={cards.length === 1 ? '1 exercise' : `${cards.length} exercises`} action={{ label: 'Add', onPress: () => setAdding(true) }} />
+            {cards.length > 0 ? (
+              <Card>
+                {cards.map((card) => {
+                  const top = topSet(card);
+                  const sets = top.sets === 1 ? '1 set' : `${top.sets} sets`;
+                  return (
+                    <ListRow
+                      key={card.uid}
+                      lead="dumbbell"
+                      title={card.name}
+                      sub={top.weightKg ? `${sets}, ${u.set(top.weightKg, top.reps)}` : `${sets} of ${top.reps}`}
+                      onPress={() => { if (card.exerciseId) setHowTo(card); else setSwapping(card.uid); }}
+                      end={<IconButton plain icon="more" label={`Options for ${card.name}`} onPress={() => setSwapping(card.uid)} />}
+                    />
+                  );
+                })}
+              </Card>
+            ) : (
+              <>
+                <p className="text-mute">
+                  {draft?.from.kind === 'made' && !draft.edited ? 'Nothing fits that with your equipment.' : 'Nothing in here yet.'}
+                </p>
+                <Button kind="line" onPress={() => setAdding(true)}>Add an exercise</Button>
+              </>
+            )}
           </section>
         </>
       )}
 
-      {/* Floating start button */}
-      {plan && plan.exercises.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[var(--k-dock)] z-40 mx-auto max-w-2xl px-4 pb-3">
-          <Button variant="chunky" size="cta" disabled={starting} onClick={start}>
-            <Play size={18} fill="currentColor" />
-            {starting ? 'Starting…' : 'Start Workout'}
-          </Button>
-        </div>
-      )}
-
-      <LiftPicker
-        open={picking !== null && picking < 0}
-        onClose={() => setPicking(null)}
-        title="Add exercise"
-        onPick={(lift) => put(lift, -1)}
+      <Chooser
+        open={sheet === 'chooser'}
+        onClose={() => setSheet(null)}
+        onPickForMe={async () => { if (await mayReplace(readDraft())) await builder.build({ ...shape, split: 'auto' }); }}
+        onRoutine={async (id) => { if (await mayReplace(readDraft())) await builder.openRoutine(id); }}
+        onEmpty={() => void start({ title: 'Workout', plan: { title: 'Workout', editedAt: 0, exercises: [] } })}
       />
-      {swapped && (
+      <Filters
+        open={sheet === 'filters'}
+        onClose={() => setSheet(null)}
+        shape={shape}
+        equipment={`${kit} of 8 picked`}
+        onShape={builder.setShape}
+        onEquipment={() => { filtersAgain.set(); go('/workout/equipment'); }}
+        onRebuild={async () => { if (await mayReplace(readDraft())) await builder.build(readDraft()?.shape); }}
+      />
+      <Tracker open={sheet === 'tracker'} onClose={() => setSheet(null)} />
+      <LiftPicker open={adding} onClose={() => setAdding(false)} title="Add exercise" onPick={(l) => addLift(l)} />
+      {swapCardNow && (
         <LiftSwap
-          open={picking !== null && picking >= 0}
-          onClose={() => setPicking(null)}
-          lift={swapped}
-          restSec={plan!.exercises[picking!]?.restSec ?? swapped.restSec}
-          onPick={(lift) => put(lift, picking!)}
-          onRest={() => setRestFor(picking)}
-          onRemove={() => mutate((l) => l.filter((_, j) => j !== picking))}
+          open
+          onClose={() => setSwapping(null)}
+          lift={liftOf(swapCardNow, lifts.byId)}
+          restSec={swapCardNow.restSec}
+          onPick={(l) => {
+            if (cards.some((c) => c.exerciseId === l.id)) return toast('That one is already in the workout.');
+            builder.edit((p) => swapCard(p, swapCardNow.uid, l, uid(), [], Date.now()));
+          }}
+          onRest={() => setResting(swapCardNow.uid)}
+          onRemove={() => remove(swapCardNow)}
         />
       )}
-
-      <Sheet
-        open={restFor !== null}
-        onOpenChange={(v) => !v && setRestFor(null)}
-        title="Rest between sets"
-        description="Applies to this exercise for the whole session."
-      >
-        <div className="grid grid-cols-2 gap-2.5 pb-2">
-          {REST_PRESETS.map((s) => (
-            <Button
-              key={s}
-              variant="chunkyOutline"
-              onClick={() => {
-                const at = restFor;
-                setRestFor(null);
-                mutate((l) => l.map((e, j) => (j === at ? { ...e, restSec: s } : e)));
-              }}
-            >
-              {fmtRest(s)}
-            </Button>
-          ))}
-        </div>
-      </Sheet>
-    </div>
+      <RestChoice
+        open={!!restCard}
+        onClose={() => setResting(null)}
+        value={restCard?.restSec ?? 0}
+        onPick={(sec) => builder.edit((p) => setRest(p, resting!, sec, Date.now()))}
+      />
+      <LiftHowTo open={!!howTo} onClose={() => setHowTo(null)} liftId={howTo?.exerciseId ?? ''} name={howTo?.name ?? ''} />
+    </Screen>
   );
-}
-
-export default function WorkoutBuilderPage() {
-  return <OldFrame title="Workout"><OldWorkoutBuilderPage /></OldFrame>;
 }

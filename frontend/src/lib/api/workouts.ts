@@ -4,6 +4,8 @@
  */
 import api, { idem } from './client';
 
+export interface ActiveWorkout { id: number; workoutType: string; startedAt: string; sets: number; lastSetAt: string | null }
+
 // ─── Workouts ─────────────────────────────────────────────────────────────────
 export const workoutsApi = {
   startSession: (
@@ -12,8 +14,30 @@ export const workoutsApi = {
     plan?: unknown,
     key?: string,
     routineId?: number,
+    /** `startedAt`, `timeZone`, `clientId`, `sentAt`. Today's server drops what it doesn't know. */
+    extra?: object,
   ) =>
-    api.post('/workouts/sessions', { workoutType, workoutPlanId, plan, routineId }, idem(key)),
+    api.post('/workouts/sessions', { workoutType, workoutPlanId, plan, routineId, ...extra }, idem(key)),
+  /**
+   * The workout still open: the newest one not finished that has a set or began under 12 h ago.
+   * SAMPLE: GET /workouts/active. Worked out from the real list, not invented
+   */
+  active: async () => {
+    const { data } = await api.get('/workouts/sessions');
+    if (!Array.isArray(data)) throw new Error('not a list of workouts');
+    const open = data
+      .filter((s: any) => !s.completedAt && (s.sets?.length || Date.now() - new Date(s.startedAt).getTime() < 12 * 3_600_000))
+      .sort((a: any, b: any) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
+    if (!open) return { data: { session: null as ActiveWorkout | null } };
+    const times = (open.sets ?? []).map((s: any) => new Date(s.loggedAt).getTime()).filter(Number.isFinite);
+    const session: ActiveWorkout = {
+      id: open.id, workoutType: open.workoutType, startedAt: open.startedAt, sets: open.sets?.length ?? 0,
+      lastSetAt: times.length ? new Date(Math.max(...times)).toISOString() : null,
+    };
+    return { data: { session: session as ActiveWorkout | null } };
+  },
+  /** Throw a workout away with all its sets. */
+  bin: (id: number, key?: string) => api.delete(`/workouts/sessions/${id}`, idem(key)),
   /** A saved routine as a startable plan — same shape as `generate`. */
   fromRoutine: (routineId: number) => api.get(`/workouts/from-routine/${routineId}`),
   generate: (params: {

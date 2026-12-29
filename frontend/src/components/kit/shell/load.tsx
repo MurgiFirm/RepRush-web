@@ -189,6 +189,7 @@ export function Loaded<T>({
   const waiting = from.data === undefined && !from.error;
   const [late, setLate] = useState(false);
   const hadBones = useRef(false);
+  const { online } = useOnline();
   useEffect(() => {
     if (!waiting) return setLate(false);
     const timer = window.setTimeout(() => setLate(true), 150);
@@ -207,7 +208,8 @@ export function Loaded<T>({
   const none = isEmpty?.(from.data) || (Array.isArray(from.data) && from.data.length === 0);
   return (
     <>
-      {from.error && (
+      {/* Offline, the screen's own top line already says so: not once per card. */}
+      {from.error && online && (
         <div role="status" className="ks-drop flex flex-wrap items-center justify-between gap-2 rounded-card bg-raise px-4 py-2">
           <p className="t-s min-w-0 flex-1 font-bold">
             Couldn’t refresh.{from.at ? ` This is from ${when(from.at)}.` : ''}

@@ -1,697 +1,406 @@
 'use client';
 /**
- * Home tab — SPEC §4. Three sub-tabs: For You carries the training content,
- * Friends and Discovery are the P9 post feeds.
+ * Home (screens `home`, `firsthome`, `restday`, `resume`): what to do today, at
+ * one look. `faceOf` picks the face.
  *
- * Everything comes from one `GET /home/summary`, cached in localStorage so the
- * tab paints instantly (and still paints offline) while the fresh copy loads.
+ * Load-bearing: the running workout is read from this phone, not only from the
+ * server, so it shows at once and without signal.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { readMine, sameAccount, writeMine } from '@/lib/account';
-import Link from 'next/link';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { CalendarDays, Calculator, ChevronRight, Plus, Trophy, Users } from 'lucide-react';
-import { goalsApi, homeApi } from '@/lib/api';
-import { flushOutbox, queueBodyWeight } from '@/lib/offline';
-import { spring } from '@/lib/motion';
+import { useAuth } from '@/lib/auth-context';
+import { gameApi, goalsApi, homeApi } from '@/lib/api';
+import type { HomeSummary } from '@/lib/api/home';
+import type { Goal } from '@/lib/api/goals';
 import { getPrefs } from '@/lib/feedback';
-import { useUnits } from '@/lib/units';
-import { cn } from '@/lib/utils';
-import { MUSCLE_BY_ID, type MuscleId } from '@/lib/muscles';
-import { Button } from '@/components/ui/button';
-import { Chip, TabBarLinks } from '@/components/ui/controls';
-import { Bar, EmptyState, StatTile, TabSkeleton } from '@/components/ui/display';
-import { Sheet } from '@/components/ui/sheet';
-import { BodygraphPair } from '@/components/art/bodygraph';
-import { Mascot } from '@/components/art/mascot';
-import { Feed } from '@/components/social/feed';
-import OldFrame from '@/components/layout/old-frame';
+import { getActiveSession, subscribeActiveSession, type ActiveSession } from '@/lib/active-session';
+import { materializeSets, resolveSessionId } from '@/lib/offline';
+import type { MuscleId } from '@/lib/muscles';
+import { BodyFit } from '@/components/kit/body-map';
+import {
+  Bars, Bone, Button, Card, Gauge, Icon, ListRow, Loaded, Progress, Rep, Say, Screen, SectionHead,
+  TopBar, clock, day, mins, num, useFormat, useLoad,
+  type IconName, type Pose,
+} from '@/components/kit';
+import { useMedia } from '@/components/kit/shell/hooks';
+import { FIRE, TIRED, faceOf, focusLine, recoveryLine, trendOf, usualMinutes, type Face } from '@/components/strength/home-face';
 
-// ── types (mirrors backend/src/home/home.service.ts) ─────────────────
-
-interface Summary {
-  user: { name: string; avatarId: string | null; streak: number; bestStreak: number };
-  today: {
-    state: 'resume' | 'start';
-    /** Set when the suggestion is a day of the user's own program. */
-    routineId: number | null;
-    source: 'routine' | 'generated';
-    sessionId: number | null;
-    title: string;
-    subtitle: string;
-    focus: { muscleId: string; label: string; share: number }[];
-  };
-  recovery: {
-    readiness: number;
-    status: 'ready' | 'recovering' | 'rest';
-    headline: string;
-    fresh: string[];
-    fatigue: Record<string, number>;
-  };
-  goal: {
-    id: number;
-    type: string;
-    exerciseName?: string;
-    targetValue: number;
-    current: number;
-    percent: number;
-    achieved: boolean;
-  } | null;
-  last14: {
-    workouts: number;
-    volumeKg: number;
-    volumeTrendPct: number | null;
-    trendLabel: string;
-    sparkline: number[];
-    durationMin: number;
-    records: number;
-    calories: number;
-    bodyweight: { kg: number; trendKg: number | null; loggedOn: string } | null;
-  };
-}
-
-// ── cache ────────────────────────────────────────────────────────────
-
-const CACHE_KEY = 'reprush_home_v1';
-
-const readCache = () => readMine<Summary | null>(CACHE_KEY, null);
-
-function useSummary() {
-  const [data, setData] = useState<Summary | null>(null);
-  const [ready, setReady] = useState(false);
-  const [error, setError] = useState(false);
-
-  const load = useCallback(async () => {
-    const same = sameAccount();
-    try {
-      const res = await homeApi.summary();
-      if (!same()) return;
-      setData(res.data);
-      setError(false);
-      writeMine(CACHE_KEY, res.data);
-    } catch {
-      if (!same()) return;
-      // Keep whatever the cache gave us; this is the offline path.
-      setError((prev) => prev || !readCache());
-    }
-  }, []);
-
-  // Read the cache in an effect, not during render, so SSR and the first
-  // client pass agree.
-  useEffect(() => {
-    setData(readCache());
-    setReady(true);
-    load();
-  }, [load]);
-
-  return { data, ready, error, reload: load };
-}
-
-// ── small pieces ─────────────────────────────────────────────────────
-
-/**
- * Sparkline as a plain polyline. recharts is already a dependency and draws
- * the real charts on /progress, but a 14-point trend line does not need an
- * axis system — this is a dozen lines and no extra bytes in the Home bundle.
- */
-function Sparkline({ points, className }: { points: number[]; className?: string }) {
-  const W = 100;
-  const H = 28;
-  const path = useMemo(() => {
-    if (points.length < 2) return null;
-    const max = Math.max(...points, 1);
-    const step = W / (points.length - 1);
-    return points.map((p, i) => `${(i * step).toFixed(1)},${(H - (p / max) * H).toFixed(1)}`).join(' ');
-  }, [points]);
-
-  if (!path) return null;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden className={cn('h-7 w-full', className)}>
-      <polyline
-        points={path}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}
-
-/** Vertical readiness gauge beside the Bodygraph. */
-function Battery({ value, status }: { value: number; status: Summary['recovery']['status'] }) {
-  const tint =
-    status === 'ready'
-      ? 'hsl(var(--success))'
-      : status === 'recovering'
-        ? 'hsl(var(--tier-gold))'
-        : 'hsl(var(--destructive))';
-  return (
-    <div className="flex flex-col items-center gap-1.5">
-      <div
-        className="relative h-32 w-7 overflow-hidden rounded-md border-2 border-border bg-secondary"
-        role="meter"
-        aria-valuenow={Math.round(value * 100)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label="Overall readiness"
-      >
-        <motion.div
-          className="absolute inset-x-0 bottom-0"
-          style={{ background: tint }}
-          initial={{ height: 0 }}
-          animate={{ height: `${Math.round(value * 100)}%` }}
-          transition={spring.soft}
-        />
-      </div>
-      <span className="nums text-xs font-extrabold">{Math.round(value * 100)}%</span>
-    </div>
-  );
-}
-
-const STATUS_COPY = {
-  ready: { label: 'Ready to train', cls: 'border-success/40 bg-success/15 text-success' },
-  recovering: { label: 'Recovering', cls: 'border-tier-gold/40 bg-tier-gold/15 text-tier-gold' },
-  rest: { label: 'Rest day', cls: 'border-destructive/40 bg-destructive/15 text-destructive' },
-} as const;
-
-/**
- * Fatigue → fill. Warm means worked, pale means fresh (SPEC §4).
- * Pure CSS colour interpolation would need a colour space; two stops of the
- * warm token at varying alpha reads correctly in every theme and needs none.
- */
-function fatigueColors(fatigue: Record<string, number>): Partial<Record<MuscleId, string>> {
-  const out: Partial<Record<MuscleId, string>> = {};
-  for (const [id, f] of Object.entries(fatigue)) {
-    if (!(id in MUSCLE_BY_ID)) continue;
-    out[id as MuscleId] =
-      f < 0.05
-        ? 'hsl(var(--muted-foreground) / 0.18)'
-        : `hsl(var(--warm) / ${(0.18 + f * 0.72).toFixed(2)})`;
-  }
-  return out;
-}
-
-function Section({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-6">
-      <div className="mb-2.5 flex items-end justify-between">
-        <h2 className="text-[22px] font-bold">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-// ── goal sheet ───────────────────────────────────────────────────────
-
-function AddGoalSheet({
-  open,
-  onOpenChange,
-  onSaved,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  onSaved: () => void;
-}) {
-  const [type, setType] = useState<'bodyweight' | 'lift'>('bodyweight');
-  const [exerciseName, setExerciseName] = useState('Bench Press');
-  const [target, setTarget] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const u = useUnits();
-
-  const save = async () => {
-    // Goals are stored in kg like every other weight; the field is labelled in
-    // whatever the profile asked for.
-    const value = u.wkg(parseFloat(target));
-    if (!value || value <= 0) {
-      setError('Enter a target above zero.');
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      await goalsApi.create({
-        type,
-        targetValue: value,
-        ...(type === 'lift' ? { exerciseName: exerciseName.trim() } : {}),
-      });
-      onOpenChange(false);
-      setTarget('');
-      onSaved();
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'Could not save that goal.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Sheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Add a goal"
-      description="One number to aim at. You can swap it any time."
-      footer={
-        <Button variant="chunky" size="cta" disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : 'Set goal'}
-        </Button>
-      }
-    >
-      <div className="space-y-4">
-        <div className="flex gap-2">
-          <Chip active={type === 'bodyweight'} onClick={() => setType('bodyweight')}>
-            Bodyweight
-          </Chip>
-          <Chip active={type === 'lift'} onClick={() => setType('lift')}>
-            A lift
-          </Chip>
-        </div>
-
-        {type === 'lift' && (
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-muted-foreground">Exercise</span>
-            <input
-              value={exerciseName}
-              onChange={(e) => setExerciseName(e.target.value)}
-              className="w-full rounded-xl border-2 border-border bg-card px-3.5 py-3 font-semibold outline-none focus:border-primary"
-            />
-          </label>
-        )}
-
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-muted-foreground">
-            Target {type === 'bodyweight' ? 'bodyweight' : 'weight'} ({u.w})
-          </span>
-          <input
-            inputMode="decimal"
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            placeholder="e.g. 100"
-            className="nums w-full rounded-xl border-2 border-border bg-card px-3.5 py-3 text-xl font-extrabold outline-none focus:border-primary"
-          />
-        </label>
-
-        {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
-      </div>
-    </Sheet>
-  );
-}
-
-function LogWeightSheet({
-  open,
-  onOpenChange,
-  onSaved,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  onSaved: () => void;
-}) {
-  const [value, setValue] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const u = useUnits();
-
-  const save = async () => {
-    // Typed in whichever unit the field is labelled with; stored in kg, always.
-    const kg = u.wkg(parseFloat(value));
-    if (!kg || kg <= 0) {
-      setError('Enter a weight above zero.');
-      return;
-    }
-    setBusy(true);
-    setError('');
-    // Queued, like the finish flow's entry: this sheet is one tap from the
-    // Recovery card, and weighing yourself at the gym is exactly where the
-    // signal is worst. The outbox's idempotency key stops a retry duplicating it.
-    queueBodyWeight(kg);
-    void flushOutbox();
-    onOpenChange(false);
-    setValue('');
-    onSaved();
-    setBusy(false);
-  };
-
-  return (
-    <Sheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Log bodyweight"
-      description="Ranks are strength relative to bodyweight, so keeping this current keeps them honest."
-      footer={
-        <Button variant="chunky" size="cta" disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save'}
-        </Button>
-      }
-    >
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold text-muted-foreground">Weight ({u.w})</span>
-        <input
-          autoFocus
-          inputMode="decimal"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder={`e.g. ${u.wv(82.5)}`}
-          className="nums w-full rounded-xl border-2 border-border bg-card px-3.5 py-3 text-xl font-extrabold outline-none focus:border-primary"
-        />
-      </label>
-      {error && <p className="mt-3 text-sm font-semibold text-destructive">{error}</p>}
-    </Sheet>
-  );
-}
-
-// ── For You ──────────────────────────────────────────────────────────
-
-/** `tab` switches this page's sub-tab; `href` navigates. One or the other. */
-const DISCOVER: { label: string; icon: typeof Trophy; tint: string; href?: string; tab?: Tab }[] = [
-  // The v2 boards, not v1's `/leaderboard` — that route still renders inside
-  // v1's shell, so tapping it dropped the user out of the tab bar entirely.
-  { href: '/friends?tab=boards', label: 'Leaderboards', icon: Trophy, tint: 'text-tier-gold' },
-  { tab: 'friends', label: 'Social Feeds', icon: Users, tint: 'text-primary' },
-  { href: '/profile', label: 'Streak Calendar', icon: CalendarDays, tint: 'text-tier-titan' },
-  { href: '/ranks?tab=calc', label: 'Rank Calculator', icon: Calculator, tint: 'text-tier-diamond' },
-];
-
-function ForYou({
-  data,
-  reload,
-  onTab,
-}: {
-  data: Summary;
-  reload: () => void;
-  onTab: (t: Tab) => void;
-}) {
-  const router = useRouter();
-  const [goalOpen, setGoalOpen] = useState(false);
-  const [weightOpen, setWeightOpen] = useState(false);
-  const { today, recovery, goal, last14 } = data;
-  const u = useUnits();
-  // Read in an effect, not during render: prefs come from localStorage, which
-  // the server pass cannot see, and a mismatch re-renders the whole root.
-  const [showSuggestion, setShowSuggestion] = useState(true);
-  useEffect(() => setShowSuggestion(getPrefs().suggestedWorkouts), []);
-  const status = STATUS_COPY[recovery.status];
-  const colors = useMemo(() => fatigueColors(recovery.fatigue), [recovery.fatigue]);
-
-  return (
-    <>
-      {/* 1 — Today's workout. Settings → Other preferences → Suggested workouts
-          turns the *suggestion* off; a session already in progress is not a
-          suggestion, and hiding it would strand it. */}
-      {(showSuggestion || today.state === 'resume') && (
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={spring.soft}
-        className="mt-4 overflow-hidden rounded-2xl bg-brand-gradient p-5 text-white shadow-glow-brand"
-      >
-        <span className="inline-flex rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest">
-          {today.state === 'resume' ? 'In progress' : "Today's workout"}
-        </span>
-        <div className="mt-3 flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[26px] font-extrabold leading-tight">{today.title}</h2>
-            <p className="mt-1 text-sm text-white/85">{today.subtitle}</p>
-          </div>
-          <Mascot pose={today.state === 'resume' ? 'flex' : 'cheer'} size={64} />
-        </div>
-
-        {today.focus.length > 0 && (
-          <div className="mt-4 space-y-2">
-            {today.focus.map((f) => (
-              <div key={f.muscleId}>
-                <div className="mb-1 flex justify-between text-xs font-bold">
-                  <span>{f.label}</span>
-                  <span className="text-white/75">{Math.round(f.share * 100)}%</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-white/25">
-                  <motion.div
-                    className="h-full rounded-full bg-white"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.round(f.share * 100)}%` }}
-                    transition={spring.soft}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <button
-          onClick={() => {
-            // Three destinations, in order of how specific the suggestion is:
-            // an open session, a named day of the user's program (deep-linked
-            // so the builder opens on *that* routine rather than making them
-            // find it again), or the builder itself.
-            if (today.sessionId) return router.push(`/workout/session/${today.sessionId}`);
-            if (today.routineId) return router.push(`/workout?routine=${today.routineId}`);
-            router.push('/workout');
-          }}
-          className="press mt-5 h-12 w-full rounded-xl border-b-4 border-b-black/20 bg-white text-sm font-extrabold uppercase tracking-wider text-brand-700 active:translate-y-[3px] active:border-b-[1px]"
-        >
-          {today.state === 'resume'
-            ? 'Resume session'
-            : today.routineId
-              ? `Start ${today.title}`
-              : 'Start workout'}
-        </button>
-      </motion.div>
-      )}
-
-      {/* 2 — Recovery zone */}
-      <Section
-        title="Recovery Zone"
-        action={
-          <span className={cn('rounded-full border px-3 py-1 text-xs font-extrabold uppercase tracking-wide', status.cls)}>
-            {status.label}
-          </span>
-        }
-      >
-        <div className="surface p-4">
-          <div className="flex items-center gap-4">
-            <BodygraphPair className="h-44 flex-1" colors={colors} interactive={false} />
-            <Battery value={recovery.readiness} status={recovery.status} />
-          </div>
-          <p className="mt-3 text-sm text-muted-foreground">{recovery.headline}</p>
-        </div>
-      </Section>
-
-      {/* 3 — Goal */}
-      <Section title="Your Goal">
-        {goal ? (
-          <div className="surface p-4">
-            <div className="flex items-baseline justify-between">
-              <p className="font-bold">
-                {goal.type === 'lift' ? goal.exerciseName : 'Bodyweight'}
-              </p>
-              <p className="nums text-sm font-extrabold">
-                {u.n(goal.current, 1)}{' '}
-                <span className="text-muted-foreground">/ {u.weight(goal.targetValue)}</span>
-              </p>
-            </div>
-            <Bar value={goal.percent / 100} className="mt-3" height={10} label="Goal progress" />
-            <p className="mt-2 text-xs text-muted-foreground">
-              {goal.achieved ? 'Done — set the next one.' : `${Math.round(goal.percent)}% of the way there.`}
-            </p>
-          </div>
-        ) : (
-          <div className="surface p-1">
-            <EmptyState
-              title="No goal set"
-              description="One number to aim at makes the rest of this a lot easier."
-              action={
-                <Button variant="chunky" size="cta" onClick={() => setGoalOpen(true)}>
-                  <Plus size={18} /> Add goal
-                </Button>
-              }
-            />
-          </div>
-        )}
-      </Section>
-
-      {/* 4 — Last 14 workouts */}
-      <Section title={`Last ${last14.workouts} Workouts`}>
-        <div className="surface p-4">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Volume</p>
-              <p className="nums text-4xl font-extrabold leading-none">
-                {u.n(last14.volumeKg)}
-                <span className="ml-1 text-lg font-bold text-muted-foreground">{u.w}</span>
-              </p>
-            </div>
-            <div className="min-w-0 flex-1 text-primary">
-              <Sparkline points={last14.sparkline} />
-            </div>
-          </div>
-          <p className="mt-2 text-xs font-bold uppercase tracking-wide text-primary">
-            {last14.trendLabel}
-            {last14.volumeTrendPct !== null && (
-              <span className="nums ml-1.5 text-muted-foreground">
-                {last14.volumeTrendPct > 0 ? '+' : ''}
-                {last14.volumeTrendPct}%
-              </span>
-            )}
-          </p>
-        </div>
-
-        <div className="mt-3 flex gap-3">
-          <StatTile label="Duration" value={Math.round(last14.durationMin)} unit="min" />
-          <StatTile label="Records" value={last14.records} />
-          <StatTile label="Calories" value={Math.round(last14.calories).toLocaleString()} sub="estimated" />
-        </div>
-
-        <div className="surface mt-3 flex items-center gap-4 p-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-muted-foreground">Bodyweight</p>
-            <p className="nums text-3xl font-extrabold leading-none">
-              {last14.bodyweight ? u.n(last14.bodyweight.kg, 1) : '—'}
-              <span className="ml-1 text-base font-bold text-muted-foreground">{u.w}</span>
-            </p>
-            {last14.bodyweight?.trendKg != null && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                {last14.bodyweight.trendKg > 0 ? '+' : ''}
-                {u.weight(last14.bodyweight.trendKg)} in 14 days
-              </p>
-            )}
-          </div>
-          <button
-            onClick={() => setWeightOpen(true)}
-            aria-label="Log bodyweight"
-            className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary-fill text-primary-foreground"
-          >
-            <Plus size={20} />
-          </button>
-          <Link
-            href="/profile?view=health"
-            aria-label="Bodyweight history"
-            className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground"
-          >
-            <ChevronRight size={20} />
-          </Link>
-        </div>
-      </Section>
-
-      {/* 5 — Discover */}
-      <Section title="Discover">
-        <div className="grid grid-cols-2 gap-3">
-          {DISCOVER.map((d) => {
-            const Icon = d.icon;
-            const inner = (
-              <>
-                <Icon size={24} className={d.tint} />
-                <span className="text-sm font-bold">{d.label}</span>
-              </>
-            );
-            const cls =
-              'surface press flex flex-col gap-2 p-4 text-left transition-colors hover:bg-elevated';
-            return d.href ? (
-              <Link key={d.label} href={d.href} className={cls}>
-                {inner}
-              </Link>
-            ) : (
-              <button key={d.label} onClick={() => onTab(d.tab!)} className={cls}>
-                {inner}
-              </button>
-            );
-          })}
-        </div>
-      </Section>
-
-      <AddGoalSheet open={goalOpen} onOpenChange={setGoalOpen} onSaved={reload} />
-      <LogWeightSheet open={weightOpen} onOpenChange={setWeightOpen} onSaved={reload} />
-    </>
-  );
-}
-
-// ── page ─────────────────────────────────────────────────────────────
-
-type Tab = 'you' | 'friends' | 'discovery';
-
-function OldHomePage() {
-  const { data, ready, error, reload } = useSummary();
-  const [tab, setTab] = useState<Tab>('you');
-
-  if (!ready) return <TabSkeleton />;
-
-  return (
-    <div>
-      <TabBarLinks
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: 'you', label: 'For You' },
-          { value: 'friends', label: 'Friends' },
-          { value: 'discovery', label: 'Discovery' },
-        ]}
-      />
-
-      {tab === 'you' &&
-        (data ? (
-          <ForYou data={data} reload={reload} onTab={setTab} />
-        ) : (
-          <EmptyState
-            pose={error ? 'sad' : 'idle'}
-            title={error ? "Can't reach the server" : 'Setting things up…'}
-            description={
-              error
-                ? 'Your last session is still logged locally. This page will fill in when you are back online.'
-                : undefined
-            }
-            action={
-              error ? (
-                <Button variant="chunkyOutline" size="cta" onClick={reload}>
-                  Try again
-                </Button>
-              ) : undefined
-            }
-          />
-        ))}
-
-      {tab === 'friends' && (
-        <Feed
-          scope="friends"
-          emptyTitle="No friend activity yet"
-          emptyDescription="When you add friends, their sessions show up here — with the muscles they trained and what they hit."
-          emptyAction={
-            <Link href="/friends">
-              <Button variant="chunky" size="cta">
-                Find friends
-              </Button>
-            </Link>
-          }
-        />
-      )}
-
-      {tab === 'discovery' && (
-        <Feed
-          scope="discovery"
-          emptyTitle="Nothing in Discovery yet"
-          emptyDescription="Sessions posted to Discovery land here. Turn on “Post in Discovery” when you finish a workout."
-          emptyAction={
-            <Button variant="chunkyOutline" size="cta" onClick={() => setTab('you')}>
-              Back to For You
-            </Button>
-          }
-        />
-      )}
-    </div>
-  );
-}
+const WEEK = 7 * 86_400_000;
 
 export default function HomePage() {
-  return <OldFrame title="Home"><OldHomePage /></OldFrame>;
+  const { user } = useAuth();
+  const router = useRouter();
+  const summary = useLoad<HomeSummary>('home/summary', () => homeApi.summary());
+  const game = useLoad<{ quests: { weekly: { done: boolean }[] } }>('game/me', () => gameApi.me());
+  const running = useRunning();
+
+  // The two feeds that used to be tabs here live on Friends now.
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'friends') router.replace('/friends');
+    if (tab === 'discovery') router.replace('/friends?feed=discovery');
+  }, [router]);
+
+  const data = summary.data;
+  const face = faceOf({
+    running: !!running,
+    todayState: data?.today.state,
+    bestStreak: data?.user.bestStreak,
+    status: data?.recovery.status,
+  });
+  // Until the server or this phone has said which face, drawing one would flash the wrong one.
+  const known = !!data || !!summary.error || !!running;
+  const newAccount = !!user?.createdAt && Date.now() - Date.parse(user.createdAt) < WEEK;
+
+  return (
+    <Screen title="Home" top={<TopBar />}>
+      {running ? (
+        <Resume running={running} data={data} />
+      ) : (
+        <Loaded from={summary} what="today" bones={<Bone h={260} />}>
+          {(d) => (face === 'resume' ? <Resume running={null} data={d} /> : <Today face={face} data={d} />)}
+        </Loaded>
+      )}
+
+      {!known ? (
+        <>
+          <Bone h={80} />
+          <Bone h={250} />
+        </>
+      ) : face === 'first' ? (
+        <>
+          <StarterRows first />
+          <Say pose="wave">First one’s the hardest. After that you’re just showing off.</Say>
+        </>
+      ) : (
+        <>
+          <Loaded from={game} what="quests" bones={<Bone h={80} />}>
+            {(g) => {
+              const all = g.quests.weekly.length;
+              const done = g.quests.weekly.filter((q) => q.done).length;
+              if (!all) return null;
+              return (
+                <QuestRow
+                  icon="list"
+                  title={done === all ? 'All done. New ones Monday.' : 'Weekly quests'}
+                  done={done}
+                  of={all}
+                  href="/profile/quests"
+                />
+              );
+            }}
+          </Loaded>
+          {newAccount && <StarterRows />}
+          {data && <Recovery data={data} />}
+        </>
+      )}
+
+      {known && face === 'home' && (
+        <>
+          <GoalCard />
+          {data && <Fortnight data={data} />}
+          <div className="flex gap-3">
+            <Tile icon="trophy" title="Leaderboards" href="/friends?tab=boards" />
+            <Tile icon="plate" title="Calculator" href="/ranks/calculator" />
+          </div>
+        </>
+      )}
+    </Screen>
+  );
+}
+
+/** The workout running on this phone, kept current as it starts and ends. */
+function useRunning(): ActiveSession | null {
+  const [running, setRunning] = useState<ActiveSession | null>(null);
+  useLayoutEffect(() => {
+    const read = () => setRunning(getActiveSession());
+    read();
+    return subscribeActiveSession(read);
+  }, []);
+  return running;
+}
+
+/** The first card: words on the left, Rep on the right, the way in underneath. */
+function Hero({
+  tone, kicker, title, line, pose, height, button,
+}: {
+  tone: 'rush' | 'chalk' | 'surface';
+  kicker: string;
+  title: string;
+  line: string;
+  pose: Pose;
+  height: number;
+  button: React.ReactNode;
+}) {
+  // Too narrow to share a row: words first, then Rep, never over them.
+  const narrow = useMedia('(max-width: 359px)');
+  const quiet = tone === 'surface' ? 'text-mute' : '';
+  return (
+    <Card tone={tone} hero gap="tight">
+      <div className={narrow ? 'flex flex-col gap-2' : 'flex items-center justify-between gap-2'}>
+        <div className="flex min-w-0 flex-1 flex-col gap-2 [overflow-wrap:anywhere]">
+          <span className={`t-s font-black ${quiet}`}>{kicker}</span>
+          <h2 className="t-d1 line-clamp-2">{title}</h2>
+          <p className={`font-bold ${quiet}`}>{line}</p>
+        </div>
+        <div className={narrow ? 'self-end' : '-mr-2'}>
+          <Rep pose={pose} height={narrow ? 120 : height} eager />
+        </div>
+      </div>
+      {button}
+    </Card>
+  );
+}
+
+function Today({ face, data }: { face: Face; data: HomeSummary }) {
+  const [suggest, setSuggest] = useState(true);
+  useEffect(() => setSuggest(getPrefs().suggestedWorkouts), []);
+
+  if (face === 'rest') {
+    return (
+      <Hero
+        tone="surface"
+        kicker="Today"
+        title="Rest day"
+        line="Growing happens now. I’m helping."
+        pose="sleep"
+        height={164}
+        button={<Button kind="line" href="/workout">Train anyway</Button>}
+      />
+    );
+  }
+  const { today, last14 } = data;
+  const minutes = usualMinutes(last14);
+  const start = today.routineId ? `/workout?routine=${today.routineId}&start=1` : '/workout?start=1';
+  return (
+    <Hero
+      tone="rush"
+      kicker={minutes ? `Today, about ${minutes} min` : 'Today'}
+      title={suggest ? today.title : 'Your call'}
+      line={suggest ? focusLine(today.focus, today.subtitle) : 'Pick anything. I’ll count.'}
+      pose="point"
+      height={178}
+      button={<Button kind="chalk" href={suggest ? start : '/workout'}>Start workout</Button>}
+    />
+  );
+}
+
+/** `running` is null when only the server knows about the workout. */
+function Resume({ running, data }: { running: ActiveSession | null; data?: HomeSummary }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+
+  const known = running?.id ?? data?.today.sessionId;
+  const id = known ? resolveSessionId(known) : null;
+  let kicker = 'Still running';
+  let line = 'I haven’t put the bar down.';
+  if (running) {
+    const seconds = Math.max(0, Math.floor((now - Date.parse(running.startedAt)) / 1000));
+    kicker = seconds > 12 * 3600 ? `Started ${day(running.startedAt)}` : `Still running, ${clock(seconds)}`;
+    const sets = materializeSets(running.id).filter((s) => !s.isWarmup).length;
+    line = sets === 0 ? 'No sets yet. The bar’s getting cold.'
+      : sets === 1 ? '1 set done.'
+      : `${sets} sets done. I haven’t put the bar down.`;
+  }
+
+  return (
+    <Hero
+      tone="chalk"
+      kicker={kicker}
+      title={running?.title ?? data?.today.title ?? 'Your workout'}
+      line={line}
+      pose="lift-3"
+      height={160}
+      button={<Button href={id === null ? '/workout' : `/workout/session/${id}`}>Get back to it</Button>}
+    />
+  );
+}
+
+function QuestRow({ icon, title, done, of, href }: { icon: IconName; title: string; done: number; of: number; href: string }) {
+  return (
+    <Card href={href} label={`${title}, ${done} of ${of}`}>
+      <div className="flex items-center gap-3">
+        <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-icon bg-raise">
+          <Icon name={icon} size={22} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className="font-black">{title}</span>
+          <Progress value={(done / of) * 100} tone="fire" label={title} />
+        </span>
+        <span className="t-d4 shrink-0">{done} of {of}</span>
+      </div>
+    </Card>
+  );
+}
+
+/** The two starter quests, only for an account that still has one. */
+function StarterRows({ first = false }: { first?: boolean }) {
+  const { user } = useAuth();
+  const starter = useLoad('home/starter', () => homeApi.starter(user ?? {}));
+  return (
+    <Loaded from={starter} what="your first quests" bones={<Bone h={80} />}>
+      {({ welcome, week }) => (
+        <>
+          {first && welcome && (
+            <QuestRow icon="list" title="Welcome quest" done={welcome.done} of={welcome.tasks.length} href="/home/welcome-quest" />
+          )}
+          {week && (
+            <QuestRow icon="cal" title="First week" done={week.done} of={week.tasks.length} href="/home/first-week" />
+          )}
+        </>
+      )}
+    </Loaded>
+  );
+}
+
+/** Only used here: how recovered, as a battery. `share` is 0 to 1. */
+function Battery({ share }: { share: number }) {
+  const percent = Math.round(Math.min(1, Math.max(0, share)) * 100);
+  return (
+    <div role="img" aria-label={`Recovered ${percent}%`} className="flex shrink-0 flex-col items-center">
+      <span className="h-2 w-[22px] rounded-t bg-fire" />
+      <span className="flex h-[150px] w-[54px] flex-col justify-end rounded-icon border-4 border-fire p-[5px]">
+        <span
+          className="rounded-small bg-fire transition-[height] duration-500 motion-reduce:transition-none"
+          style={{ height: `${percent}%` }}
+        />
+      </span>
+    </div>
+  );
+}
+
+function Recovery({ data }: { data: HomeSummary }) {
+  const { readiness, status, fatigue } = data.recovery;
+  const ready = status === 'ready';
+  const fills: Partial<Record<MuscleId, 'fire' | 'warm'>> = {};
+  for (const [id, value] of Object.entries(fatigue)) {
+    if (value >= TIRED) fills[id as MuscleId] = value >= FIRE ? 'fire' : 'warm';
+  }
+  const line = recoveryLine(fatigue);
+  return (
+    <Card gap="loose">
+      <SectionHead title="Recovery" />
+      <div className="flex items-center gap-3">
+        <Battery share={readiness} />
+        <div className="min-w-0 flex-1">
+          <BodyFit side="both" height={230} fills={fills} label={`Muscle recovery. ${line}`} />
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className={`t-s shrink-0 rounded-full px-4 py-2 font-black ${ready ? 'bg-done text-ink' : 'bg-fire-bg'}`}>
+          {ready ? 'Ready to train' : status === 'rest' ? 'Rest' : 'Recovering'}
+        </span>
+        <span className="t-s min-w-0 flex-1 text-mute">{line}</span>
+      </div>
+    </Card>
+  );
+}
+
+function GoalCard() {
+  const goals = useLoad<Goal[]>('goals/active', () => goalsApi.active());
+  const format = useFormat();
+  return (
+    <Loaded from={goals} what="your goal" bones={<Bone h={150} />}>
+      {(list) => {
+        const goal = list[0];
+        if (!goal) {
+          return (
+            <Card>
+              <ListRow lead="trophy" title="Set a goal" sub="Something to aim at" href="/goals" />
+            </Card>
+          );
+        }
+        const pounds = format.unit === 'lb' && goal.weightKg !== null;
+        const title = pounds
+          ? `${goal.exerciseName ?? 'Weigh'} ${format.weight(goal.weightKg!)}${(goal.reps ?? 1) > 1 ? ` × ${goal.reps}` : ''}`
+          : goal.title;
+        const current = goal.type === 'consistency'
+          ? `${goal.thisWeek?.done ?? 0} of ${goal.thisWeek?.of ?? goal.perWeek ?? 0}`
+          : goal.unit === 'kg' ? format.weight(goal.current) : num(goal.current);
+        const what = goal.type === 'lift' ? 'Estimated max' : goal.type === 'bodyweight' ? 'Bodyweight' : 'This week';
+        return (
+          <Card href="/goals" label={`${title}, ${Math.round(goal.percent)}%`}>
+            <SectionHead title={title} end="All goals" />
+            <div className="flex items-center gap-4">
+              <Gauge value={goal.percent} label={title} />
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="t-s text-mute">{what}</span>
+                <span className="t-d3">{current}</span>
+                {goal.daysLeft !== null && (
+                  <span className="t-s text-mute">{goal.daysLeft} {goal.daysLeft === 1 ? 'day' : 'days'} left</span>
+                )}
+              </div>
+            </div>
+          </Card>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+/** "11 h" for a long stretch, "52 min" for a short one. */
+const spent = (minutes: number) => (minutes >= 600 ? `${num(Math.round(minutes / 60))} h` : mins(minutes * 60));
+
+function Fortnight({ data }: { data: HomeSummary }) {
+  const format = useFormat();
+  const { last14 } = data;
+  const trend = trendOf(last14.volumeTrendPct);
+  return (
+    <Card>
+      <SectionHead
+        title={last14.workouts < 14 ? 'Your workouts so far' : 'Last 14 workouts'}
+        action={{ label: 'Stats', href: '/profile/stats' }}
+      />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col">
+          <span className="t-d1 whitespace-nowrap">{format.volume(last14.volumeKg)}</span>
+          {trend && <span className={`t-s font-bold ${trend.up ? 'text-done-text' : 'text-mute'}`}>{trend.text}</span>}
+        </div>
+        <div className="min-w-[120px] max-w-[170px] flex-1">
+          <Bars
+            label="Volume per workout"
+            data={last14.sparkline.map((v, i) => ({ label: `Workout ${i + 1}`, value: v, text: format.volume(v) }))}
+            mark={last14.sparkline.length - 1}
+            height={72}
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap justify-between gap-3 text-center">
+        <Value value={spent(last14.durationMin)} label="Time" />
+        <Value value={num(last14.records)} label="Records" />
+        {last14.bodyweight ? (
+          <Value value={format.weight(last14.bodyweight.kg)} label="Bodyweight" />
+        ) : (
+          <div className="flex flex-col items-center">
+            <Button kind="line" size="small" href="/profile/health">Add</Button>
+            <span className="t-s text-mute">Bodyweight</span>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function Value({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="t-d3 whitespace-nowrap">{value}</span>
+      <span className="t-s text-mute">{label}</span>
+    </div>
+  );
+}
+
+function Tile({ icon, title, href }: { icon: IconName; title: string; href: string }) {
+  return (
+    <div className="flex min-w-0 flex-1">
+      <Card href={href} gap="tight">
+        <Icon name={icon} size={28} />
+        <span className="font-black [overflow-wrap:anywhere]">{title}</span>
+      </Card>
+    </div>
+  );
 }

@@ -22,7 +22,8 @@ const GAPS = { tight: 'gap-2', normal: 'gap-3', loose: 'gap-5' };
 const TONES = {
   surface: 'border-line bg-surface',
   rush: 'border-rush bg-rush text-ink',
-  chalk: 'border-chalk bg-chalk text-ink',
+  // In a light skin the page is chalk too, so there the card needs its edge.
+  chalk: 'border-chalk bg-chalk text-ink [:root.light_&]:border-line',
   dashed: 'border-dashed border-line',
 };
 

@@ -54,7 +54,8 @@ export default function ActiveSessionBar() {
   // Pointless on the session screen itself, and on the finish/summary chain the
   // session is already over in every sense the user cares about.
   const onSessionRoute = pathname?.startsWith('/workout/session') || pathname?.startsWith('/workout/finish');
-  if (!session || onSessionRoute) return null;
+  // Home's first card is the running workout already.
+  if (!session || onSessionRoute || pathname === '/home') return null;
 
   return (
     <AnimatePresence>

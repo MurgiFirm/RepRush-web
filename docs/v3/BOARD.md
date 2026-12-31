@@ -43,14 +43,16 @@ Only the Director writes this. States: waiting, brief, building, review, merged.
 | Director | Replayed writes get their first answer | merged |
 | B, C, D, E | Screen briefs (`F-*`) | brief |
 
-## Android app (`mobile/`, branch `v3-m`)
+## Android app (`mobile/`, merged into `v3`)
 
-**Owner, 29 December: build the app's frontends.** Web work is paused; F-B9 is half written and uncommitted in `a`.
+**Owner, 29 December: build the app's frontends.** Web work is paused; F-B9 (programs) is half written on `v3-a`.
 All 199 designed screens are in the app, converted by `mobile/tools/design.js`, with the design's navigation,
 working fields, dials, rulers, age wheel and hold-to-commit, and a live workout. Sample data only, nothing saved.
 Checked in the app's browser build; not yet on the emulator (the Device panel needs ffmpeg).
 Next: make screens real one by one, main path first (builder and picker change the workout, the finish screens
 show its real numbers), then lists and toggles that change what you see.
+
+**1 January: the owner handed the build to Rezwoan.** Start from the pull request for `v3`.
 
 ## Build order for the screens
 

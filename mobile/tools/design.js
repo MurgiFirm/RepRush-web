@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const B = path.resolve(process.argv[2] || 'F:/Work/RepRush/docs/brand-anime/round-3/build');
+const B = path.resolve(process.argv[2] || path.join(__dirname, '../../docs/brand-anime/round-3/build'));
 const APP = path.join(__dirname, '..');
 const OUT = path.join(APP, 'src/design');
 const ASSETS = path.join(APP, 'assets/design');

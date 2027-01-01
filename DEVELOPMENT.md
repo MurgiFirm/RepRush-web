@@ -242,6 +242,68 @@ Progress bars show `current_1rm / target` as a percentage.
 
 ---
 
+## Running it locally
+
+Two processes and a SQLite file — no Docker. Ports are yours to pick; the examples use
+**4100 / 4101** to stay clear of production's 3100/3101 and of whatever else is running.
+
+```
+backend/.env            PORT=4101  FRONTEND_URL=http://localhost:4100  JWT_SECRET=<any 32+ chars>
+frontend/.env.local     NEXT_PUBLIC_API_URL=http://localhost:4101
+```
+
+Resend, VAPID and Clerk can all be left blank: email is logged instead of sent, push disables
+itself, and `/login` falls back to the password form. Both files are gitignored.
+
+```bash
+cd backend  && npm run start:dev          # :4101
+cd frontend && npx next dev -p 4100       # :4100
+```
+
+### Seed data
+
+`npm run seed:dev` (in `backend/`) fills the database with enough to exercise every screen: a
+loaded account with 13 weeks of progressive-overload history, an 8-day streak, ranks, PRs, goals,
+body-weight and supplement logs, four routines, six friends with their own histories, both halves
+of the friend-request flow, and two populated feeds.
+
+- **Stop the backend first.** TypeORM runs on `sqljs`, which holds the whole database in memory
+  and writes it out on change — a running backend would flatten the seed on its next write. The
+  script refuses to start while anything is listening on `PORT`, so this is enforced, not trusted.
+- It is **re-runnable**. Everything it owns belongs to users under `@reprush.test`, and each run
+  deletes and rebuilds exactly those rows. Accounts outside that domain — including yours — are
+  never touched.
+- The fixtures are deterministic (fixed PRNG seed), so two runs produce identical data.
+  `npm run seed:dev -- --check` runs the fixture self-check and seeds nothing.
+- `AppModule` never imports it, and it refuses to run under `NODE_ENV=production`.
+
+Every seeded account uses the password `TestRush@2025`:
+
+| Account | Why it's there |
+|---|---|
+| `test@reprush.test` | The loaded one. Level 11, Silver III, 56 sessions, 4 PRs |
+| `admin@reprush.test` | Reaching `/admin` without touching the real admin |
+| `maya@`, `arif@`, `nadia@`, `tanvir@` | Accepted friends, different strength levels so the leaderboards have an order |
+| `priya@` | An incoming friend request |
+| `sakib@` | A request you sent |
+
+Also seeded: `/routine/DEVPPL` for the shared-program link.
+
+### One-tap sign-in
+
+Set `NEXT_PUBLIC_DEV_ACCOUNTS` in `frontend/.env.local` and `/login` grows a row of buttons that
+sign straight in — see `frontend/src/components/auth/dev-login.tsx`:
+
+```
+NEXT_PUBLIC_DEV_ACCOUNTS=Loaded:test@reprush.test:TestRush@2025,Admin:admin@reprush.test:TestRush@2025
+```
+
+`Label:email:password`, comma-separated. It is gated on `NODE_ENV === 'development'` *and* on the
+variable being set, and a production build strips the component and the credential string with it
+(verified with `grep -r TestRush .next/`).
+
+---
+
 ## Admin Seeding
 
 On first startup (`AppModule` bootstrap), a seed runs if no users exist:

@@ -113,6 +113,7 @@ After this, every push to `main` runs `.github/workflows/deploy.yml` →
 | Variable | Value |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | `https://reprush.rezwoan.codes` (baked into the build) |
+| `NEXT_PUBLIC_DEV_ACCOUNTS` | **unset — local development only.** It lists test accounts *with their passwords* for the one-tap sign-in on `/login` (`DEVELOPMENT.md` → Running it locally). A production build strips the component and the string, but there is no reason for this to exist on the Pi. |
 
 > These live **only on the Pi**, are gitignored, and survive `git reset --hard`. Never commit them.
 > `PORT`/`NODE_ENV` are also set by systemd; dotenv won't override them, which is intended.

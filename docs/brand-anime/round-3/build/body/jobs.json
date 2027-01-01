@@ -1,0 +1,260 @@
+{
+ "m-front-7878cb": {
+  "key": "m.front",
+  "cols": {
+   "quads": "#F2C438",
+   "mid_chest": "#3FD6B0",
+   "upper_chest": "#3FD6B0",
+   "abs": "#B8C2CC",
+   "front_delt": "#F2C438",
+   "side_delt": "#B8C2CC",
+   "biceps": "#F2C438",
+   "forearms": "#C8794A",
+   "obliques": "#B8C2CC",
+   "adductors": "#B8C2CC",
+   "calves": "#C8794A",
+   "traps": "#F2C438",
+   "lats": "#B8C2CC",
+   "triceps": "#F2C438",
+   "glutes": "#F2C438",
+   "hamstrings": "#B8C2CC",
+   "lower_back": "#F2C438",
+   "rear_delt": "#C8794A",
+   "upper_back": "#B8C2CC",
+   "neck": "#C8794A",
+   "lower_chest": "#3FD6B0"
+  }
+ },
+ "m-back-7878cb": {
+  "key": "m.back",
+  "cols": {
+   "quads": "#F2C438",
+   "mid_chest": "#3FD6B0",
+   "upper_chest": "#3FD6B0",
+   "abs": "#B8C2CC",
+   "front_delt": "#F2C438",
+   "side_delt": "#B8C2CC",
+   "biceps": "#F2C438",
+   "forearms": "#C8794A",
+   "obliques": "#B8C2CC",
+   "adductors": "#B8C2CC",
+   "calves": "#C8794A",
+   "traps": "#F2C438",
+   "lats": "#B8C2CC",
+   "triceps": "#F2C438",
+   "glutes": "#F2C438",
+   "hamstrings": "#B8C2CC",
+   "lower_back": "#F2C438",
+   "rear_delt": "#C8794A",
+   "upper_back": "#B8C2CC",
+   "neck": "#C8794A",
+   "lower_chest": "#3FD6B0"
+  }
+ },
+ "m-front-5578dc": {
+  "key": "m.front",
+  "cols": {
+   "mid_chest": "#B8C2CC",
+   "upper_chest": "#B8C2CC",
+   "lower_chest": "#B8C2CC",
+   "front_delt": "#C8794A",
+   "triceps": "#C8794A"
+  }
+ },
+ "m-back-5578dc": {
+  "key": "m.back",
+  "cols": {
+   "mid_chest": "#B8C2CC",
+   "upper_chest": "#B8C2CC",
+   "lower_chest": "#B8C2CC",
+   "front_delt": "#C8794A",
+   "triceps": "#C8794A"
+  }
+ },
+ "m-front-2851e1": {
+  "key": "m.front",
+  "cols": {
+   "quads": "#FF3B5C"
+  }
+ },
+ "m-back-b77d16": {
+  "key": "m.back",
+  "cols": {
+   "glutes": "#FF3B5C"
+  }
+ },
+ "m-back-299413": {
+  "key": "m.back",
+  "cols": {
+   "hamstrings": "#FF3B5C"
+  }
+ },
+ "m-front-e3667e": {
+  "key": "m.front",
+  "cols": {
+   "mid_chest": "#FF8A1F",
+   "upper_chest": "#FF8A1F",
+   "lower_chest": "#FF8A1F",
+   "triceps": "#FFB56B",
+   "front_delt": "#FFB56B"
+  }
+ },
+ "m-back-e3667e": {
+  "key": "m.back",
+  "cols": {
+   "mid_chest": "#FF8A1F",
+   "upper_chest": "#FF8A1F",
+   "lower_chest": "#FF8A1F",
+   "triceps": "#FFB56B",
+   "front_delt": "#FFB56B"
+  }
+ },
+ "m-back-2bf965": {
+  "key": "m.back",
+  "cols": {
+   "calves": "#C8794A"
+  }
+ },
+ "f-front-0786b1": {
+  "key": "f.front",
+  "cols": {
+   "quads": "#FF3B5C",
+   "adductors": "#FF3B5C"
+  }
+ },
+ "m-front-182f2e": {
+  "key": "m.front",
+  "cols": {
+   "mid_chest": "#FF3B5C",
+   "upper_chest": "#FF3B5C",
+   "lower_chest": "#FF3B5C",
+   "front_delt": "#FF8099"
+  }
+ },
+ "m-front-c54999": {
+  "key": "m.front",
+  "cols": {
+   "quads": "#FF3B5C",
+   "glutes": "#FF8099",
+   "mid_chest": "#FF3B5C",
+   "upper_chest": "#FF8099",
+   "lower_chest": "#FF8099",
+   "triceps": "#FF8099",
+   "lats": "#FFB3C0"
+  }
+ },
+ "m-back-c54999": {
+  "key": "m.back",
+  "cols": {
+   "quads": "#FF3B5C",
+   "glutes": "#FF8099",
+   "mid_chest": "#FF3B5C",
+   "upper_chest": "#FF8099",
+   "lower_chest": "#FF8099",
+   "triceps": "#FF8099",
+   "lats": "#FFB3C0"
+  }
+ },
+ "m-front-4b5de1": {
+  "key": "m.front",
+  "cols": {
+   "quads": "#FF3B5C",
+   "adductors": "#FF8099"
+  }
+ },
+ "m-back-c68620": {
+  "key": "m.back",
+  "cols": {
+   "glutes": "#FF3B5C",
+   "hamstrings": "#FF8099"
+  }
+ },
+ "f-front-2851e1": {
+  "key": "f.front",
+  "cols": {
+   "quads": "#FF3B5C"
+  }
+ },
+ "m-front-308720": {
+  "key": "m.front",
+  "cols": {
+   "mid_chest": "#FF3B5C",
+   "upper_chest": "#FF3B5C",
+   "lower_chest": "#FF3B5C",
+   "front_delt": "#FF8099",
+   "triceps": "#FF8099"
+  }
+ },
+ "m-back-308720": {
+  "key": "m.back",
+  "cols": {
+   "mid_chest": "#FF3B5C",
+   "upper_chest": "#FF3B5C",
+   "lower_chest": "#FF3B5C",
+   "front_delt": "#FF8099",
+   "triceps": "#FF8099"
+  }
+ },
+ "f-front-7878cb": {
+  "key": "f.front",
+  "cols": {
+   "quads": "#F2C438",
+   "mid_chest": "#3FD6B0",
+   "upper_chest": "#3FD6B0",
+   "abs": "#B8C2CC",
+   "front_delt": "#F2C438",
+   "side_delt": "#B8C2CC",
+   "biceps": "#F2C438",
+   "forearms": "#C8794A",
+   "obliques": "#B8C2CC",
+   "adductors": "#B8C2CC",
+   "calves": "#C8794A",
+   "traps": "#F2C438",
+   "lats": "#B8C2CC",
+   "triceps": "#F2C438",
+   "glutes": "#F2C438",
+   "hamstrings": "#B8C2CC",
+   "lower_back": "#F2C438",
+   "rear_delt": "#C8794A",
+   "upper_back": "#B8C2CC",
+   "neck": "#C8794A",
+   "lower_chest": "#3FD6B0"
+  }
+ },
+ "f-back-7878cb": {
+  "key": "f.back",
+  "cols": {
+   "quads": "#F2C438",
+   "mid_chest": "#3FD6B0",
+   "upper_chest": "#3FD6B0",
+   "abs": "#B8C2CC",
+   "front_delt": "#F2C438",
+   "side_delt": "#B8C2CC",
+   "biceps": "#F2C438",
+   "forearms": "#C8794A",
+   "obliques": "#B8C2CC",
+   "adductors": "#B8C2CC",
+   "calves": "#C8794A",
+   "traps": "#F2C438",
+   "lats": "#B8C2CC",
+   "triceps": "#F2C438",
+   "glutes": "#F2C438",
+   "hamstrings": "#B8C2CC",
+   "lower_back": "#F2C438",
+   "rear_delt": "#C8794A",
+   "upper_back": "#B8C2CC",
+   "neck": "#C8794A",
+   "lower_chest": "#3FD6B0"
+  }
+ },
+ "f-front-308720": {
+  "key": "f.front",
+  "cols": {
+   "mid_chest": "#FF3B5C",
+   "upper_chest": "#FF3B5C",
+   "lower_chest": "#FF3B5C",
+   "front_delt": "#FF8099",
+   "triceps": "#FF8099"
+  }
+ }
+}

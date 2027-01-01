@@ -85,6 +85,7 @@ export function EditProfile({
     >
       <div className="space-y-4">
         <ProfileCard
+          nameAs="h2"
           header={header}
           level={data.levels.level}
           bodyrank={data.ranks.bodyrank}

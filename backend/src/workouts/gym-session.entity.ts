@@ -3,6 +3,7 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
+  Index,
   ManyToOne,
   OneToMany,
   JoinColumn,
@@ -11,6 +12,7 @@ import { User } from '../users/user.entity';
 import { WorkoutSet } from './workout-set.entity';
 
 @Entity('gym_sessions')
+@Index(['userId', 'clientId'], { unique: true })
 export class GymSession {
   @PrimaryGeneratedColumn()
   id: number;
@@ -79,6 +81,27 @@ export class GymSession {
   /** 'private' | 'friends' | 'discovery'. Posts themselves land in P9. */
   @Column({ nullable: true })
   privacy: string;
+
+  /**
+   * The phone's own id for this workout: the queue entry that started it. Starting twice with one id gives
+   * one workout, even after the idempotency key has expired (keys live 30 days, a queue can be older).
+   * Null = started before v3, or made by the Rank Calculator. The unique index allows any number of nulls.
+   */
+  @Column({ nullable: true })
+  clientId: string;
+
+  /** Hide the author's bodyweight on this post. Null = hidden: an old post must not start showing it. Written by finish and PATCH /social/posts/:id, read by PostsService. */
+  @Column({ nullable: true })
+  hideBodyweight: boolean;
+
+  /** The import that made this workout (`import_runs.id`). Null = logged in the app. Read by undo, and by rewards, which an imported workout does not earn. */
+  @Index()
+  @Column({ nullable: true })
+  importId: number;
+
+  /** The zone the person was in when this workout began. Which day a workout belongs to is read from this and `startedAt`, so flying home never moves old days. Null = before v3, Asia/Dhaka. Read it through `sessionDay` in `common/day.ts`. */
+  @Column({ nullable: true })
+  timeZone: string;
 
   @OneToMany(() => WorkoutSet, (set) => set.session, { cascade: true })
   sets: WorkoutSet[];

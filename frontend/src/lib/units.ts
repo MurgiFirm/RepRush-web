@@ -107,7 +107,12 @@ export const unitsFor = (system: UnitSystem) => (system === 'imperial' ? IMPERIA
  */
 export function useUnits(): Units {
   const [u, setU] = useState<Units>(METRIC);
-  useEffect(() => setU(unitsFor(getPrefs().units)), []);
+  useEffect(() => {
+    const read = () => setU(unitsFor(getPrefs().units));
+    read();
+    window.addEventListener('reprush:prefs', read);
+    return () => window.removeEventListener('reprush:prefs', read);
+  }, []);
   return u;
 }
 

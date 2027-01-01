@@ -24,6 +24,7 @@ import {
   cacheSession, getCachedSession, getSessionPlan, materializeSets, queueDeleteSet,
   queueLogSet, resolveSessionId, setSessionNotes, subscribe, flushOutbox, type CachedSet,
 } from '@/lib/offline';
+import { adoptTrackerSettings, usePrefs, type Prefs } from '@/lib/prefs';
 import { setActiveSession } from '@/lib/active-session';
 import { rankLabel, type Rank } from '@/lib/ranks';
 import { spring } from '@/lib/motion';
@@ -77,14 +78,8 @@ interface ExerciseRankInfo {
 }
 
 /** Tracker Settings (SPEC §5.2), local to the device. */
-interface TrackerSettings {
-  autoRest: boolean;
-  nextAdvancesSet: boolean;
-  showRankStrip: boolean;
-}
-
-const SETTINGS_KEY = 'reprush_tracker_settings_v1';
-const DEFAULT_SETTINGS: TrackerSettings = { autoRest: true, nextAdvancesSet: true, showRankStrip: true };
+/** The three switches this page can flip; the rest of the settings live elsewhere. */
+type TrackerSettings = Pick<Prefs, 'autoRest' | 'nextAdvancesSet' | 'showRankStrip'>;
 
 /** A draft row in the grid, before it is ticked. */
 interface Draft {
@@ -105,12 +100,15 @@ export default function SessionPage() {
   const [exercises, setExercises] = useState<PlannedExercise[]>([]);
   const [logged, setLogged] = useState<CachedSet[]>([]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  /** The workout has been read. An empty one has no lifts and no sets, and is not still loading. */
+  const [known, setKnown] = useState(false);
   const [notes, setNotes] = useState('');
   const [notesOpen, setNotesOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [rankInfo, setRankInfo] = useState<Record<string, ExerciseRankInfo>>({});
-  const [settings, setSettings] = useState<TrackerSettings>(DEFAULT_SETTINGS);
+  const { prefs: settings, set: setSetting } = usePrefs();
+  useEffect(() => adoptTrackerSettings(), []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -127,18 +125,13 @@ export default function SessionPage() {
 
   // ── hydrate ──
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SETTINGS_KEY);
-      if (raw) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
-    } catch {
-      /* a bad settings blob falls back to the defaults */
-    }
   }, []);
 
   useEffect(() => subscribe(rerender), [rerender]);
 
   useEffect(() => {
     const hydrate = (data: any, plan: any) => {
+      setKnown(true);
       if (data?.startedAt) setStartedAt(new Date(data.startedAt).getTime());
       if (typeof data?.notes === 'string') setNotes(data.notes);
       if (plan?.exercises) setExercises(plan.exercises);
@@ -270,12 +263,9 @@ export default function SessionPage() {
   };
 
   const saveSettings = (next: TrackerSettings) => {
-    setSettings(next);
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
-    } catch {
-      /* quota — settings are a preference, not data */
-    }
+    (['autoRest', 'nextAdvancesSet', 'showRankStrip'] as const).forEach((name) => {
+      if (next[name] !== settings[name]) void setSetting(name, next[name]).catch(() => {});
+    });
   };
 
   /**
@@ -444,7 +434,7 @@ export default function SessionPage() {
     router.replace('/workout');
   };
 
-  if (!exercises.length && !logged.length) {
+  if (!known && !exercises.length && !logged.length) {
     return (
       <div className="grid min-h-[100dvh] place-items-center px-6 text-center">
         <p className="text-sm text-muted-foreground">Loading your session…</p>

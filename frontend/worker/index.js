@@ -1,5 +1,6 @@
 // Custom service-worker logic merged into the PWA worker by next-pwa.
 // Handles incoming web-push notifications and click-through navigation.
+import './workout-pages';
 
 self.addEventListener('push', (event) => {
   let data = {};

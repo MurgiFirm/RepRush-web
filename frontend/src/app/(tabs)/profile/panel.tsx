@@ -19,7 +19,7 @@ export function Panel({
         <button onClick={onBack} aria-label="Back" className="press -ml-2 grid h-9 w-9 place-items-center rounded-full">
           <ChevronLeft size={22} />
         </button>
-        <h1 className="flex-1 truncate text-xl font-extrabold">{title}</h1>
+        <h2 className="flex-1 truncate text-xl font-extrabold">{title}</h2>
         {action}
       </header>
       <div className="pt-4">{children}</div>

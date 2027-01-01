@@ -1,10 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Sora } from 'next/font/google';
+import '@/components/kit/kit.css';
 import './globals.css';
+import { dela, zen } from '@/components/kit/fonts';
+import { KitBoot } from '@/components/kit/boot';
 import { AuthProvider } from '@/lib/auth-context';
 import { ThemeProvider, themeBootScript } from '@/lib/theme-context';
 import { Toaster } from '@/components/ui/toaster';
 import OutboxSync from '@/components/layout/outbox-sync';
+import RegisterWorker from '@/components/layout/register-worker';
 import { ClerkGate } from '@/components/auth/clerk-gate';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -22,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0462b2',
+  themeColor: '#17151C',
   width: 'device-width',
   initialScale: 1,
   // No `maximumScale` / `userScalable: false`. They were there to stop
@@ -34,9 +38,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${sora.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`dark ${inter.variable} ${sora.variable} ${dela.variable} ${zen.variable}`} suppressHydrationWarning>
       <head>
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        <link rel="apple-touch-icon" href="/icons/icon-180.png" />
         {/* Sets the theme before first paint so a light theme never flashes dark. */}
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
@@ -47,9 +51,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 session for a RepRush one needs `useAuth`. Renders nothing at all
                 when no publishable key is configured. */}
             <ClerkGate>
-              <OutboxSync />
-              {children}
-              <Toaster />
+              <KitBoot>
+                <OutboxSync />
+                <RegisterWorker />
+                {children}
+                <Toaster />
+              </KitBoot>
             </ClerkGate>
           </AuthProvider>
         </ThemeProvider>

@@ -62,8 +62,11 @@ export function ProfileCard({
   onEdit,
   action,
   className,
+  nameAs: Name = 'h1',
 }: {
   header: ProfileCardHeader;
+  /** `h2` inside a page that already has its heading. */
+  nameAs?: 'h1' | 'h2';
   level?: number;
   bodyrank?: { rank: Rank; predicted: boolean } | null;
   /** Position on the global Bodyrank board, and how many people are on it. */
@@ -120,7 +123,7 @@ export function ProfileCard({
         </div>
 
         <div className="mt-2">
-          <h1 className="text-2xl font-extrabold leading-tight">{header.name}</h1>
+          <Name className="text-2xl font-extrabold leading-tight">{header.name}</Name>
           {header.username && <p className="text-sm text-muted-foreground">@{header.username}</p>}
           <span
             className="mt-2 inline-block rounded-lg px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white"

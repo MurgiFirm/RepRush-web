@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ZoomIn, Check, X } from 'lucide-react';
 import { Button } from './button';
 import { spring } from '@/lib/motion';
+import { cropToDataUrl } from '@/lib/crop-image';
 
 interface Props {
   src: string | null;
@@ -13,26 +14,6 @@ interface Props {
   /** output square size in px */
   size?: number;
   busy?: boolean;
-}
-
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
-}
-
-async function cropToDataUrl(src: string, area: Area, size = 512): Promise<string> {
-  const img = await loadImage(src);
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, area.x, area.y, area.width, area.height, 0, 0, size, size);
-  return canvas.toDataURL('image/jpeg', 0.85);
 }
 
 /** Square crop + zoom modal. Returns a compressed JPEG data URL. */

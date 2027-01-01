@@ -9,20 +9,20 @@
  */
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, ChevronRight, Lock } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import { authApi, profileApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useTheme } from '@/lib/theme-context';
-import { cachePref } from '@/lib/feedback';
-import { THEMES } from '@/lib/themes';
+import { setPref, type Prefs } from '@/lib/prefs';
+import { toast } from '@/components/kit/shell/toast';
+import { SKINS } from '@/lib/skins';
 import { Button } from '@/components/ui/button';
 import { Segmented, Toggle } from '@/components/ui/controls';
-import { SparkAmount } from '@/components/ui/spark';
 import { ArtAttribution } from '@/components/art/attribution';
 import NotificationSettings from '@/components/profile/notification-settings';
 import { cn } from '@/lib/utils';
 import { Group, Panel, Row } from './panel';
-import type { Cosmetic, Overview, Preferences } from './types';
+import type { Overview, Preferences } from './types';
 
 type Screen =
   | 'root'
@@ -34,6 +34,12 @@ type Screen =
   | 'analysis'
   | 'other'
   | 'about';
+
+/** The free looks. The store's skins join this list with the Theme page (Phase 2). */
+const THEME_CHOICES = [
+  ...SKINS.filter((s) => s.free).map((s) => ({ id: s.id, name: s.name, note: s.note, swatch: s.swatch.page })),
+  { id: 'auto', name: 'Match my phone', note: 'Ink or Chalk, as your phone is.', swatch: 'linear-gradient(135deg, #17151C 50%, #F7F3EA 50%)' },
+];
 
 export function SettingsPanel({
   data,
@@ -50,28 +56,6 @@ export function SettingsPanel({
   const { user, logout, refresh } = useAuth();
   const { themeId, setThemeId } = useTheme();
   const [screen, setScreen] = useState<Screen>('root');
-  const [themeStore, setThemeStore] = useState<{ currency: number; items: Cosmetic[] } | null>(null);
-  const [themeError, setThemeError] = useState('');
-
-  useEffect(() => {
-    if (screen !== 'themes' || themeStore) return;
-    profileApi
-      .store()
-      .then((r) => setThemeStore(r.data))
-      .catch(() => setThemeStore(null));
-  }, [screen, themeStore]);
-
-  const buyTheme = async (id: string) => {
-    setThemeError('');
-    try {
-      const r = await profileApi.buy(`theme.${id}`);
-      setThemeStore(r.data);
-      setThemeId(id);
-    } catch (e: any) {
-      setThemeError(e?.response?.data?.message ?? 'Could not buy that theme.');
-    }
-  };
-
   const [prefs, setPrefs] = useState<Preferences>(data.preferences);
   const [pw, setPw] = useState({ oldPassword: '', newPassword: '' });
   const [pwMsg, setPwMsg] = useState('');
@@ -89,12 +73,13 @@ export function SettingsPanel({
   }, []);
 
   const set = async <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
+    const before = prefs[key];
     setPrefs((p) => ({ ...p, [key]: value }));
-    // Haptics, SFX and the rest alert are read from the cached profile blob, not
-    // from this screen's state — patch it too or a flipped switch would only
-    // take effect after the next `/auth/me`.
-    cachePref(key as any, value as any);
-    await profileApi.update({ preferences: { [key]: value } }).catch(() => {});
+    // `setPref` applies it everywhere at once and puts it back if the save fails.
+    await setPref(key as keyof Prefs, value as never).catch((e: Error) => {
+      setPrefs((p) => ({ ...p, [key]: before }));
+      toast(e.message, { bad: true });
+    });
     onChanged();
   };
 
@@ -120,55 +105,27 @@ export function SettingsPanel({
   }
 
   if (screen === 'themes') {
-    // Ownership comes from the store; the *applied* theme stays a client
-    // preference, because the pre-paint boot script has to choose one before
-    // any request could answer and it has to work offline.
-    const price = (id: string) => themeStore?.items.find((c) => c.id === `theme.${id}`);
     return (
-      <Panel
-        title="Themes"
-        onBack={back}
-        action={
-          <span className="nums rounded-full bg-secondary px-3 py-1 text-sm font-extrabold">
-            <SparkAmount amount={themeStore?.currency ?? 0} size={14} />
-          </span>
-        }
-      >
-        {themeError && <p className="mb-3 text-sm font-semibold text-destructive">{themeError}</p>}
-        <div className="grid grid-cols-2 gap-2">
-          {THEMES.map((t) => {
-            const item = price(t.id);
-            const owned = !item || item.owned || item.free;
-            return (
-              <button
-                key={t.id}
-                onClick={() => (owned ? setThemeId(t.id) : void buyTheme(t.id))}
-                className={cn(
-                  'press flex items-center gap-2 rounded-2xl border-2 p-3 text-left',
-                  themeId === t.id ? 'border-primary bg-primary/10' : 'border-border bg-card',
-                  !owned && 'opacity-80',
-                )}
-              >
-                <span
-                  className="h-8 w-8 shrink-0 rounded-full border border-border"
-                  style={{ background: `hsl(${t.primary} ${t.primarySat ?? 92}% 50%)` }}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold">{t.name}</span>
-                  {!owned && item && (
-                    <SparkAmount amount={item.price} size={11} className="text-xs" />
-                  )}
-                </span>
-                {themeId === t.id && owned && <Check size={16} className="text-primary" />}
-                {!owned && <Lock size={14} className="shrink-0 text-muted-foreground" />}
-              </button>
-            );
-          })}
+      <Panel title="Themes" onBack={back}>
+        <div className="space-y-2">
+          {THEME_CHOICES.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setThemeId(t.id)}
+              className={cn(
+                'press flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left',
+                themeId === t.id ? 'border-primary bg-primary/10' : 'border-border bg-card',
+              )}
+            >
+              <span className="h-8 w-8 shrink-0 rounded-full border border-border" style={{ background: t.swatch }} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold">{t.name}</span>
+                <span className="block text-xs text-muted-foreground">{t.note}</span>
+              </span>
+              {themeId === t.id && <Check size={16} className="text-primary" />}
+            </button>
+          ))}
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Locked themes are bought with Spark, the same as any other cosmetic. Light and Dark are
-          always free.
-        </p>
       </Panel>
     );
   }
@@ -367,7 +324,7 @@ export function SettingsPanel({
 
       <Group title="Preferences">
         <Row label="Units" sub={prefs.units === 'metric' ? 'kg · cm' : 'lb · in'} onClick={() => setScreen('units')} right={<ChevronRight size={18} className="text-muted-foreground" />} />
-        <Row label="Themes" sub={`${THEMES.length} available`} onClick={() => setScreen('themes')} right={<ChevronRight size={18} className="text-muted-foreground" />} />
+        <Row label="Themes" sub={THEME_CHOICES.find((t) => t.id === themeId)?.name} onClick={() => setScreen('themes')} right={<ChevronRight size={18} className="text-muted-foreground" />} />
         <Row label="Notifications" onClick={() => setScreen('notifications')} right={<ChevronRight size={18} className="text-muted-foreground" />} />
         <Row label="Analysis" sub={prefs.analysisWindow === 'rolling' ? 'Rolling windows' : 'Calendar windows'} onClick={() => setScreen('analysis')} right={<ChevronRight size={18} className="text-muted-foreground" />} />
         <Row label="Calendar" sub={`Week starts ${prefs.weekStart}`} onClick={() => setScreen('calendar')} right={<ChevronRight size={18} className="text-muted-foreground" />} />

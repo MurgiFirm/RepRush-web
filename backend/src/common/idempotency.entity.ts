@@ -24,6 +24,14 @@ export class IdempotencyKey {
   @Column()
   key: string;
 
+  /**
+   * JSON of what the first request answered, so a replay gets the same answer.
+   * Starting a workout needs it: the phone learns the real id from the reply.
+   * Null on rows from before v3, and while the first request is still running.
+   */
+  @Column({ type: 'text', nullable: true })
+  response: string;
+
   @CreateDateColumn()
   createdAt: Date;
 }
